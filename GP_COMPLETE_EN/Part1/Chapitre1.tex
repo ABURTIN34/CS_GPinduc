@@ -1,0 +1,44 @@
+\chapter{Introduction}
+\label{ch:Introduction}
+
+Gaussian processes (GPs) are fundamental tools in machine learning and statistics. Their flexibility and ability to quantify predictive uncertainty make them useful in a wide range of applications.
+
+\vspace{0.2cm}
+
+\noindent Conventional Gaussian process regression, however, has a major computational limitation. For $n$ training observations, its time complexity is $O(n^3)$ and its memory complexity is $O(n^2)$. These requirements make the exact method difficult or impossible to use on large datasets.
+
+\vspace{0.2cm}
+
+\noindent This project assesses ways to improve the scalability of Gaussian processes. It evaluates the efficiency and accuracy of several scalable regression methods to identify approaches that can handle large datasets while retaining strong predictive performance.
+
+\section{Background and Related Work}
+
+Gaussian processes have been studied for several decades. Early work dates back to the middle of the twentieth century, including the theory of Gaussian motion models. The growth of databases and the Internet at the end of the twentieth century and beginning of the twenty-first greatly accelerated data science research and interest in GPs as statistical tools. This interest also exposed the computational limitations of GPs when applied to large volumes of data.
+
+\vspace{0.2cm}
+
+\noindent Inducing-point methods, developed to address this difficulty, date back to the early 2000s. There are several forms of this approximation. They alleviate some computational limits of traditional GPs and enable larger-scale applications while often retaining good predictive accuracy.
+
+\vspace{0.2cm}
+
+\noindent Inducing-point methods are implemented in various programming languages, including Python. \code{GPy}, one of the first Python libraries devoted to Gaussian processes, was first released in 2012 \cite{GPy}. Other libraries have since appeared, notably \code{GPflow}, developed since 2017 and now regarded as a powerful implementation \cite{GPflow-ref}.
+
+\section{Project Objectives}
+
+\noindent The objectives of this project are:
+
+\begin{enumerate}
+    \item Understand Gaussian process regression and its applications in data science.
+    \item Study scalable methods based on inducing points and how they address GP scalability limits.
+    \item Develop Python programs to assess the accuracy and computational performance of inducing-point methods.
+    \item Compare Python libraries that implement inducing-point Gaussian processes.
+    \item Evaluate the scalability limits of these methods on large datasets.
+\end{enumerate}
+
+\section{Motivation}
+
+As modern datasets continue to grow, efficient and scalable regression methods become increasingly important. This project addresses that challenge by studying scalable Gaussian processes and comparing implementations across different use cases.
+
+\vspace{0.2cm}
+
+\noindent Through empirical comparisons and detailed analysis, the report aims to clarify the strengths and limitations of these methods and identify practical approaches to regression on large datasets.

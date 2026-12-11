@@ -1,0 +1,71 @@
+Borehole - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 3.1840553760528563
+temps de calcul GPFlow Exact : 3.824720650911331
+temps de calcul GPy FITC : 66.81556630134583
+temps de calcul GPFlow FITC: 0.4868504270430534
+temps de calcul GPFlow VFE: 0.44503175511079673
+----------------------------------------
+
+Borehole - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+temps de calcul GPy Exact : 3.136795687675476
+temps de calcul GPFlow Exact : 3.8433642089366913
+temps de calcul GPFlow FITC: 25.500272512435913
+temps de calcul GPFlow VFE: 7.41893162727356
+----------------------------------------
+
+Diamonds - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 2.036687962214152
+temps de calcul GPFlow Exact : 2.2508114746638705
+temps de calcul GPy FITC : 42.819642066955566
+temps de calcul GPFlow FITC: 0.40496591250101727
+temps de calcul GPFlow VFE: 0.3724014435285403
+----------------------------------------
+
+Diamonds - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+temps de calcul GPy Exact : 1.8628846897798426
+temps de calcul GPFlow Exact : 1.9234891831874847
+temps de calcul GPFlow FITC: 78.91892981529236
+temps de calcul GPFlow VFE: 29.242377400398254
+----------------------------------------
+
+Sarcos - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 2.2323264394487654
+temps de calcul GPFlow Exact : 1.8549829090342802
+temps de calcul GPy FITC : 60.160983085632324
+temps de calcul GPFlow FITC: 0.46367797117966875
+temps de calcul GPFlow VFE: 0.49571683758594953
+----------------------------------------
+
+Sarcos - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+temps de calcul GPy Exact : 1.635044399060701
+temps de calcul GPFlow Exact : 1.7704538036795223
+temps de calcul GPFlow FITC: 80.65930318832397
+temps de calcul GPFlow VFE: 29.556018948554993
+----------------------------------------
+
+########################################################################################
+Sarcos - 10000 train - 2000 test - 1000 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 493.932345867157
+temps de calcul GPFlow Exact : 1492.9416530132294
+temps de calcul GPFlow FITC: 25.756943464279175
+temps de calcul GPFlow VFE: 34.75331711769104
+########################################################################################
+
+Sarcos - 100 train - 20 test - 10 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 0.06576231122016907
+temps de calcul GPFlow Exact : 1.1640028953552246
+temps de calcul GPy FITC : 0.09382503682916815
+temps de calcul GPFlow FITC: 0.3666056791941325
+temps de calcul GPy VFE : 0.507237434387207
+temps de calcul GPFlow VFE: 0.3335859775543213
+----------------------------------------
+
+Sarcos - 100 train - 20 test - 10 induits, optimisation des points induits : False 
+temps de calcul GPy Exact : 0.05317913858514083
+temps de calcul GPFlow Exact : 0.36691943804423016
+temps de calcul GPy FITC : 0.0743563345500401
+temps de calcul GPFlow FITC: 0.4241490364074707
+temps de calcul GPy VFE : 0.16430112293788365
+temps de calcul GPFlow VFE: 0.3542209466298421
+----------------------------------------
+

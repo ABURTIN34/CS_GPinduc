@@ -1,0 +1,71 @@
+Borehole - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+RMSE GPy Exact : 0.5773344014774363 
+RMSE GPFlow Exact : 0.5773342927550316 
+RMSE GPy FITC : 1.316310984290055 
+RMSE GPFlow FITC: 1.2956325321586832 
+RMSE GPFlow VFE : 1.309617639118473 
+----------------------------------------
+
+Borehole - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+RMSE GPy Exact : 0.5436240327289191 
+RMSE GPFlow Exact : 0.5436240321854289 
+RMSE GPFlow FITC: 0.6052336691771062 
+RMSE GPFlow VFE : 0.5842533349147386 
+---------------------------------------- 
+
+Diamonds - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+RMSE GPy Exact : 883.4793381451686 
+RMSE GPFlow Exact : 883.4792810419576 
+RMSE GPy FITC : 948.6562370622282 
+RMSE GPFlow FITC: 1003.2076115555512 
+RMSE GPFlow VFE : 892.6763981275419 
+----------------------------------------
+
+Diamonds - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+RMSE GPy Exact : 730.6247891817846 
+RMSE GPFlow Exact : 730.6255081512038 
+RMSE GPFlow FITC: 744.0915312542194 
+RMSE GPFlow VFE : 737.8338757239009 
+----------------------------------------
+
+Sarcos - 1000 train - 200 test - 100 induits, optimisation des points induits : False 
+RMSE GPy Exact : 4.663380028963473 
+RMSE GPFlow Exact : 4.663380036401222 
+RMSE GPy FITC : 4.811053379718156 
+RMSE GPFlow FITC: 5.051155036723557 
+RMSE GPFlow VFE : 4.810788524336371 
+----------------------------------------
+
+Sarcos - 1000 train - 200 test - 100 induits, optimisation des points induits : True 
+RMSE GPy Exact : 4.097849373212504 
+RMSE GPFlow Exact : 4.097849456967878 
+RMSE GPFlow FITC: 4.147277694780951 
+RMSE GPFlow VFE : 4.16391348420573 
+----------------------------------------
+
+########################################################################################
+Sarcos - 10000 train - 2000 test - 1000 induits, optimisation des points induits : False 
+RMSE GPy Exact : 2.6906903667544957 
+RMSE GPFlow Exact : 2.69068975538324 
+RMSE GPFlow FITC: 3.178228769714502 
+RMSE GPFlow VFE : 3.255409388454556 
+########################################################################################
+
+Sarcos - 100 train - 20 test - 10 induits, optimisation des points induits : False 
+RMSE GPy Exact : 4.357913318474752 
+RMSE GPFlow Exact : 4.3579299249897065 
+RMSE GPy FITC : 13.642038027339 
+RMSE GPFlow FITC: 13.559886471574393 
+RMSE GPy VFE : 17.533145841722096 
+RMSE GPFlow VFE : 13.641982060447829 
+----------------------------------------
+
+Sarcos - 100 train - 20 test - 10 induits, optimisation des points induits : False 
+RMSE GPy Exact : 6.460580141829735 
+RMSE GPFlow Exact : 6.460580509958748 
+RMSE GPy FITC : 11.669011887058932 
+RMSE GPFlow FITC: 12.69257195577152 
+RMSE GPy VFE : 16.97072417522671 
+RMSE GPFlow VFE : 11.669009651003856 
+----------------------------------------
+

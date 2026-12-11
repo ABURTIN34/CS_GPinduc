@@ -1,0 +1,30 @@
+\chapter{Why an interpolating model is needed}
+\section{Parametric baselines}
+Listed expiries and strikes leave gaps, especially in illiquid wings. Flat implied volatility is fast but misses skew and smile; independent polynomial or spline fits can oscillate and violate shape restrictions. A common parametric benchmark is raw SVI on each expiry,
+\begin{equation}\label{eq:rawsvi}
+w_{\mathrm{SVI}}(k)=a+b\left\{\rho(k-m)+\sqrt{(k-m)^2+s^2}\right\},
+\quad b\geq0,\quad |\rho|<1,\quad s>0.
+\end{equation}
+Its approximately linear total-variance wings are compatible with Lee-type constraints after suitable parameter restrictions. Nevertheless fitting slices independently does not ensure calendar consistency, and not every raw-SVI parameter choice prevents butterfly arbitrage \cite{gatheral2014}.
+
+Surface SVI (SSVI) couples expiries through the ATM term $\theta(T)$:
+\begin{equation}\label{eq:ssvi}
+w_{\mathrm{SSVI}}(k,T)=\frac{\theta(T)}{2}
+\left[1+\rho\phi(\theta(T))k+
+\sqrt{\bigl(\phi(\theta(T))k+\rho\bigr)^2+1-\rho^2}\right].
+\end{equation}
+Here $w(0,T)=\theta(T)$, $|\rho|<1$, $\phi>0$. Gatheral and Jacquier provide sufficient inequalities involving $\theta$, $\phi$, their derivatives, and the wing factors that ensure absence of static arbitrage \cite{gatheral2014}; merely writing \eqref{eq:ssvi} is not itself a guarantee. Our figures use $\theta(T)=0.22^2T$, $\rho=-0.45$, $\phi=1.6$ on $T\in[0.08,2]$, with positive finite-grid diagnostics. They do not claim these parameters are valid for all $T\in]0,+\infty[$.
+
+SSVI is the \emph{surface} version of SVI used for the empirical speed comparison. Independent raw-SVI fits at listed expiries would need an additional maturity interpolation rule before they could answer the same two-dimensional query.
+
+Figure \ref{fig:syntheticviolations} illustrates why separate calendar and butterfly checks matter. Notebook 01 starts from $w_0(k,T)=\mathrm{SSVI}(k,T)$ with $\theta(T)=0.22^2T$, $\rho=-0.45$, $\phi=1.6$, on $k\in[-1.1,1.1]$, $T\in[0.08,2]$. It constructs two \emph{different} synthetic examples:
+\begin{align}
+w_{\mathrm{cal}}&=w_0-0.020\exp\!\left[-\left(\frac{T-1.15}{0.18}\right)^2-\left(\frac{k}{0.38}\right)^2\right],\\
+w_{\mathrm{bfly}}&=w_0+0.025\exp\!\left[-\left(\frac{k}{0.085}\right)^2-\left(\frac{T-1.10}{0.60}\right)^2\right].
+\end{align}
+The left panel computes $\partial_Tw_{\mathrm{cal}}$; the right computes $g[w_{\mathrm{bfly}}]$ from \eqref{eq:g}. A negative calendar derivative means normalized calls would fall with expiry at fixed $k$; a negative $g$ means negative density and a negative sufficiently narrow butterfly near that point. Finite differences and contour interpolation determine the displayed numerical regions.
+\begin{figure}[htbp]\centering\includegraphics[width=.96\textwidth]{figures/03_static_arbitrage_diagnostics.png}\caption{Two deliberately perturbed synthetic SSVI surfaces: calendar slope $\partial_Tw_{\mathrm{cal}}$ (left) and butterfly factor $g[w_{\mathrm{bfly}}]$ (right). Black contours mark zero; negative regions violate the corresponding necessary condition on the plotted grid.}\label{fig:syntheticviolations}\end{figure}
+
+
+Parametric models can be calibrated rapidly, are interpretable and offer controlled extrapolation when fitted under proper restrictions. Their fixed shape may miss local dislocations or adapt slowly when quotes arrive across an irregular grid. Conversely, an unconstrained nonparametric fit may adapt locally yet create very small, economically important arbitrage violations. It is therefore useful to keep a coherent parametric baseline and model only the residual.
+

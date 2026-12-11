@@ -1,0 +1,39 @@
+\chapter{Gaussian processes and inducing points}
+\section{The task and the modeling choice}
+We want a reference surface that answers a quote request at $(K,T)$ even when that contract was not observed. The same value of $w(k,T)$ must price a call and a put consistently through parity; errors must be evaluated in both volatility and currency units. A surface that fits quoted mids well but produces negative calendar slopes or negative butterfly density is unsuitable without further controls. Fitting costs, prediction costs, and out-of-sample errors therefore matter together.
+
+Why add a GP to SSVI? SSVI supplies a maturity-dependent ATM level and a global skew/smile shape; its parameterization can be equipped with explicit sufficient restrictions and interpretable wing behavior. The GP learns the remaining local structure from irregularly spaced quotes. Its posterior mean returns toward the chosen baseline away from training locations, according to the kernel. This decomposition gives the statistical correction a smaller task than learning the whole surface. \emph{It does not make the sum arbitrage-free}: all restrictions must be checked again.
+
+A GP \emph{alone} can certainly interpolate a surface. For a concrete comparison, our direct GP uses $w_{\mathrm{direct}}(k,T)=\theta_{\mathrm{ATM}}(T)+f(k,T)$, where $\theta_{\mathrm{ATM}}$ is estimated from training near-ATM quotes and contains no SVI skew. The hybrid uses $w_{\mathrm{hybrid}}(k,T)=w_{\mathrm{SSVI}}(k,T)+f_{\mathrm{res}}(k,T)$. Both use the same 40 inducing sites, kernel and noise, with different training residuals. An untransformed zero-mean GP directly on $w$ could revert toward zero or predict negative values in data-sparse regions. A positive transformation can enforce positivity, while shape-constrained price GPs can address arbitrage more directly; neither follows automatically from unconstrained regression. The direct GP is thus a valid alternative, whose performance here is conditional on our particular mean, fixed kernel and data split.
+
+\section{A residual total-variance model}
+Let $x_i=(k_i,T_i)$ and let $w_0(x)$ be a calibrated, admissible baseline on the chosen domain. For cleaned observations $y_i=w_i^{\mathrm{mkt}}-w_0(x_i)$, consider
+\begin{equation}\label{eq:gp}
+f\sim\mathcal{GP}(0,K_\vartheta),\quad
+y_i=f(x_i)+\epsilon_i,\quad \epsilon_i\sim\N(0,\tau_i^2),\quad
+w(x)=w_0(x)+f(x).
+\end{equation}
+An anisotropic kernel can give strike and maturity different length scales, while quote-dependent $\tau_i$ can reflect uncertainty from bid/ask widths and low vega. A stationary squared-exponential kernel is smooth but is a modeling choice, not a law of market dynamics; nonstationary kernels may be preferable near short maturities and wings. With $K_{XX}$ the $n\times n$ training covariance and $\Lambda=\operatorname{diag}(\tau_i^2)$, the posterior residual mean and variance are
+\begin{align}\label{eq:gppost}
+\mu_*(x)&=K_{xX}(K_{XX}+\Lambda)^{-1}\bm y,\\
+v_*(x)&=K_{xx}-K_{xX}(K_{XX}+\Lambda)^{-1}K_{Xx}.
+\end{align}
+Cholesky solves cost $O(n^3)$ preprocessing and $O(n^2)$ storage. Hyperparameter refits, quote changes and dense query grids can make the exact approach costly for live quoting. Predictive variance quantifies \emph{model uncertainty conditional on the assumed likelihood and kernel}; it is not automatically a tradable bid/ask spread or a guarantee that market prices lie in a posterior band.
+
+\section{Sparse approximation}
+Choose $m\ll n$ inducing locations $Z=\{z_j\}_{j=1}^m$ in $(k,T)$ space. A low-rank approximation to the prior covariance is $Q_{XX}=K_{XZ}K_{ZZ}^{-1}K_{ZX}$. The associated projected-process/Nystr\"om approximation reduces a training solve to about $O(nm^2+m^3)$ work and $O(nm+m^2)$ storage, with prediction cost depending on the requested mean or covariance. Inducing locations should cover the liquid ATM region and important wings/maturities rather than simply duplicate observed strikes. Their number trades speed for fidelity; sparse locations can miss sharp smile features and yield overconfident low-rank uncertainty. Our notebook uses precisely this \emph{projected-process} construction, not a variational method.
+
+FITC and variational inducing-variable methods (VFE), such as Titsias's evidence lower bound \cite{titsias2009}, use different objectives and uncertainty treatments from this projected process. They were considered in the earlier GP report, but are not the benchmarked market implementations here. A direct FITC/VFE comparison with optimized inducing locations, uncertainty calibration and latency under quote updates is a natural extension. A practical incremental update may reuse stable inducing locations, refresh residual observations, and refit hyperparameters less often than quotes arrive; this is an engineering design to benchmark, not an established universal speed advantage.
+
+\section{Arbitrage awareness and its limits}
+Exponentiating a GP output makes $w>0$, but it does not ensure $\partial_Tw\geq0$ or $g\geq0$. A GP added to an arbitrage-free SSVI baseline also need not preserve either inequality. A finite-grid feasibility blend $w_\alpha=w_0+\alpha\mu_*$, $\alpha\in[0,1]$, can shrink the residual until numerical $w$, calendar and butterfly tests pass. Our notebook checks this on a rectangular grid and reports the chosen $\alpha$; in its synthetic run the raw sparse posterior already passes, so $\alpha=1$. This is a \emph{diagnostic and fallback on that grid}, not a proof between nodes or in the extrapolated wings. A dense independent validation grid, exact price monotonicity/convexity checks, wing safeguards and a safe fallback remain necessary.
+
+For a stronger theoretical guarantee on a bounded domain, one can put a GP prior directly on reduced option prices and impose linear shape constraints on a finite-dimensional basis, then map admissible prices back to implied volatility; related constructions have been developed in the literature \cite{cousin2021,chataigner2021}. These constrained methods are more involved than an unconstrained GP regression and may have different latency and scalability properties. A finite-domain certificate still needs explicit boundary/extrapolation rules to describe an entire market surface.
+
+\fig{.96}{04_sparse_gp_interpolation.png}{Sparse inducing-feature and exact GP errors against synthetic total variance, using a common color scale. Dots are observations. In this run the finite-grid feasibility blend retains the sparse posterior mean ($\alpha=1$); no continuous-domain guarantee is implied.}
+\fig{.79}{05_inducing_points.png}{One-year synthetic slice: SSVI baseline, true surface, sparse posterior and model-based uncertainty. Tick marks show strike coordinates of inducing locations; they are not observed option prices.}
+\fig{.96}{11_synthetic_surface_3d.png}{Three-dimensional synthetic implied-volatility surfaces on identical strike and maturity axes: SSVI baseline (left) and its 24-inducing-location projected-process GP correction (right). Both use the same vertical scale; the correction is illustrative, not a guaranteed arbitrage-free global surface.}
+
+\section{Our specific empirical question}
+Our empirical question is narrower: on \emph{one} historical SPXW snapshot, does a low-rank GP correction of a common SSVI surface improve withheld-strike interpolation enough to justify its calibration and query costs? We compare with a GP without SSVI and with an exact residual GP using the same fixed kernel and split. Inducing features are a computational approximation, not an innovation in arbitrage-free pricing or an assertion that GPs outperform SSVI in every market. The relevant market-making use is a fast, consistent reference mid and a quote-quality monitor; a separate execution and hedging study would be needed to establish trading value.
+

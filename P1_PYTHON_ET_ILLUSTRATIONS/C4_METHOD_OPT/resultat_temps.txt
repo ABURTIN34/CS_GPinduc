@@ -1,0 +1,25 @@
+Sarcos - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 2.1945113284247264
+temps de calcul LBFGSB :  14.273127174377441
+temps de calcul TNC : 87.0966157913208
+----------------------------------------
+
+Diamonds - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 1.729917369570051
+temps de calcul LBFGSB :  27.51027234395345
+temps de calcul TNC : 38.8251690864563
+----------------------------------------
+
+Borehole - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 3.846882775425911
+temps de calcul LBFGSB :  6.075982785224914
+temps de calcul TNC : 18.583376944065094
+----------------------------------------
+
+Diamonds - 120 train - 20 test - 100 induits 
+temps de calcul Exact : 0.5352330207824707
+temps de calcul LBFGSB :  1.4603190422058105
+temps de calcul TNC : 2.143489122390747
+temps de calcul BFGS :  81.5978901386261
+temps de calcul NCG : 33.41089105606079
+----------------------------------------

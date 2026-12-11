@@ -1,0 +1,500 @@
+\chapter{Gaussian Process Theory}
+\label{ch:INTRO_GP}
+
+The aim of Gaussian process regression is to predict an output from input points. This requires a covariance matrix and a mean function associated with the process. This chapter focuses on exact GP theory, before introducing scalable approximations. We begin with some basic concepts.
+
+\section{Mathematical Foundations}
+\subsection{Interpolation, Regression, and Classification}
+
+\noindent This report frequently uses the terms interpolation, regression, and classification. Their meanings in this context are:
+
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item \underline{Interpolation}: An interpolating model passes exactly through the observed data points and reproduces their values.
+    \item \underline{Regression}: A regression model captures underlying trends without necessarily passing through every observation; it seeks a suitable overall approximation.
+    \item \underline{Classification}: Classification assigns inputs to discrete categories or labels, such as ``dog'' and ``cat.''
+\end{itemize}
+
+\subsection{Framework and Notation}  
+
+\noindent Throughout the theoretical discussion, we consider a dataset $\mathcal{D}$ of $n$ observations:
+
+\begin{equation*}
+    \mathcal{D} = \left\{ (x_i, y_i) \mid i = 1, \dots, n \right\}
+\end{equation*}
+
+
+\noindent where $x_i$ is a $D$-dimensional input vector and $y_i$ is a scalar target or output.
+
+\vspace{0.2cm}
+
+\noindent Thus:
+
+\begin{equation*}
+    x_i \in \mathbb{R}^D \quad \text{and} \quad y_i \in \mathbb{R}
+\end{equation*}
+
+\vspace{0.1cm}  
+
+\noindent For an arbitrary input $x \in \mathbb{R}^D$, we seek the corresponding output $y$ under the same model as the training set.
+
+\subsection{Stochastic Processes and Gaussian Processes}  
+
+\noindent We first state some basic definitions concerning stochastic processes, and Gaussian processes in particular.
+
+\vspace{0.2cm}  
+
+\noindent \underline{Definition:} A \textbf{stochastic process} $X=(X_t)_{t\in T}$ is a family of random variables $X_t$ indexed by a set $T$.
+
+\begin{itemize}  
+    \item If $T \subseteq \mathbb{N}$, this is a random vector.
+    \item If $T \subseteq \mathbb{R}^D$, this is a random field.
+\end{itemize}  
+
+\vspace{0.2cm}  
+
+\noindent \underline{Definition:}
+A stochastic process $(X_t)_{t\in T}$ is \textbf{Gaussian} if, for every finite subset $\Tilde{T}\subseteq T$, the vector $(X_t)_{t\in\Tilde{T}}$ has a multivariate normal distribution.
+
+\vspace{0.2cm}  
+
+\noindent Equivalently, $X=(X_t)_{t\in T}$ is Gaussian if every linear combination $a_1X_{t_1}+\dots+a_nX_{t_n}$, for $a_1,\dots,a_n\in\mathbb{R}$, is normally distributed.
+
+\vspace{0.4cm}  
+
+\noindent \underline{Recall:}  
+The distribution of a Gaussian vector $(X_1,\dots,X_n)$ is completely characterized by:
+
+\begin{itemize}  
+    \item Its mean vector :  $\mathbb{E}[X] = \left(\mathbb{E}[X_1], \dots, \mathbb{E}[X_n]\right)$
+    \item Its covariance matrix :  $\mathrm{Cov}(X) = \left( \mathrm{Cov}(X_i, X_j) \right)_{1 \leq i, j \leq n}.$
+\end{itemize}  
+
+\vspace{0.2cm}  
+
+\noindent Similarly, the law of a Gaussian process is fully determined by:
+
+\begin{itemize}  
+    \item Its mean function :  $m(t) = \mathbb{E}[X_t]$.  
+    \item Its covariance function (kernel) :  $K(s, t) = \mathrm{Cov}(X_s, X_t)$. 
+\end{itemize}  
+
+\subsection{Kernels and Hyperparameters}
+
+As explained above, the kernel is the covariance function. Many covariance functions are possible; here we restrict attention to Gaussian-shaped kernels (see \cite{Rasmussen2006} for other types). Each covariance function has a specific structure.
+
+\vspace{0.2cm}
+
+\noindent In dimension $D$, the kernel used here is:
+
+\begin{equation}
+    K(x_p,x_q) = \sigma _f^2 \mathrm{exp}\left(-\frac{1}{2}\left(\sum_{i=1}^{D}\left(\frac{x_{p}^{(i)} - x_{q}^{(i)}}{l^{(i)}}\right)^2\right)\right) + \sigma_n^2\delta_p^q
+\end{equation}
+
+\noindent This kernel, like any other, has free parameters called hyperparameters. In this case we identify three:
+
+\begin{itemize}
+    \item $\sigma_f^2$ is the signal variance;
+    \item $l$ is the vector of characteristic length scales for each input dimension;
+    \item $\sigma_n^2$ is the observation-noise variance.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent The hyperparameters must be optimized so that the GP represents the dataset as well as possible.
+
+\newpage
+
+\section{Optimization: Estimating Hyperparameters}
+
+\subsection{Theory}
+
+Hyperparameters are estimated from the training set by maximum likelihood. The likelihood measures how plausible the observed data are under the model; the objective is to maximize it.
+
+\vspace{0.2cm}
+
+\noindent More formally, define:
+
+\begin{itemize}
+    \item $\bm{\theta}$: the kernel hyperparameter vector;
+    \item $\mathbf{X}$: the input dataset;
+    \item $\mathbf{Y}$: the observed outputs.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent It can be shown that \cite[p.~131]{Rasmussen2006}:
+
+\begin{equation}
+\label{log-vrai}
+    \log p(\mathbf{Y}\mid \mathbf{X}, \bm{\theta}) = \underbrace{-\frac{1}{2}\mathbf{Y}^{\top}(K+\sigma^2_n \bm{I})^{-1}\mathbf{y}}_{\text{data fit}} - \underbrace{\frac{1}{2}\log|K+\sigma^2_n \bm{I}|}_{\text{complexity penalty}}-\underbrace{\frac{n}{2}\log(2\pi)}_{\text{normalization constant}}
+\end{equation}
+
+\noindent We seek the value of $\bm{\theta}$ that maximizes this expression. Optimization algorithms require the objective's gradient. To simplify notation below, $K$ will denote the matrix $K+\sigma_n^2\bm{I}$.
+
+\vspace{0.2cm}
+
+\noindent Matrix differentiation gives the partial derivatives of the log likelihood \cite[p.~132]{Rasmussen2006}:
+
+\begin{equation}
+    \label{gradient-log-vrai}
+    \begin{aligned}
+        \frac{\partial}{\partial \theta_j} \log p(\mathbf{Y} \mid \mathbf{X}, \bm{\theta}) & =\frac{1}{2} \mathbf{Y}^{\top} K^{-1} \frac{\partial K}{\partial \theta_j} K^{-1} \mathbf{Y}-\frac{1}{2} \operatorname{tr}\left(K^{-1} \frac{\partial K}{\partial \theta_j}\right) \\
+        & =\frac{1}{2} \operatorname{tr}\left(\left(\boldsymbol{\alpha} \boldsymbol{\alpha}^{\top}-K^{-1}\right) \frac{\partial K}{\partial \theta_j}\right) \quad \text{where } \boldsymbol{\alpha}=K^{-1} \mathbf{Y}.
+    \end{aligned}
+\end{equation}
+Optimization algorithms can therefore be used to maximize the likelihood.
+
+\vspace{0.2cm}
+
+\noindent Multiple local maxima may exist. In practice, each may represent a different interpretation of the dataset \cite[p.~134]{Rasmussen2006}; hyperparameter initialization is therefore important.
+
+\subsection{Complexity Analysis}
+\label{complex-optimisation}
+
+To estimate hyperparameters, we maximize the likelihood. Solving for stationary points analytically is not possible here, so an optimization algorithm must repeatedly evaluate the log likelihood and its gradient. We therefore examine the complexity of these evaluations.
+
+\vspace{0.2cm}
+
+\noindent First consider the cost of computing the log likelihood.
+
+\vspace{0.2cm}
+
+\noindent \underline{First term} in equation \eqref{log-vrai}: $-\frac{1}{2}\mathbf{Y}^{\top}K^{-1}\mathbf{Y}$
+
+\vspace{0.2cm}
+
+\noindent This term involves the inverse of the symmetric positive-definite matrix $K$. The numerically stable approach is the Cholesky factorization, with $O(n^3)$ time, writing $K=LL^\top$ for lower-triangular $L$. Two triangular solves then cost $O(n^2)$. Consequently, applying $K^{-1}$ costs $O(n^3)$ overall. See \cite{Cholesky} for a derivation. The remaining vector products cost $O(n)$.
+
+\vspace{0.2cm}
+
+\noindent \textbf{In conclusion, computing this term costs} $O(n^3)$.
+
+\vspace{0.2cm}
+
+\noindent \underline{Second term} in equation \eqref{log-vrai}: $\frac{1}{2}\log|K|$
+
+\vspace{0.2cm}
+
+\noindent Reusing the Cholesky factorization from the first term, the determinant follows from the diagonal of triangular $L$ in $O(n)$ additional operations.
+
+\vspace{0.2cm}
+
+\noindent \textbf{Thus the overall cost of this term is also} $O(n^3)$.
+
+\vspace{0.2cm}
+
+\noindent The third term is computed directly in $O(1)$.
+
+\vspace{0.2cm}
+
+\begin{center}
+    \textbf{Computing the log likelihood costs $O(n^3)$ operations.}
+\end{center}
+
+\vspace{0.2cm}
+\noindent Next consider the complexity of the log-likelihood gradient.
+
+\vspace{0.2cm}
+
+\noindent Equation \eqref{gradient-log-vrai} gives the required derivatives. Evaluating the trace amounts to computing the diagonal entries of the following matrix:
+
+\begin{equation*}
+    \left(\boldsymbol{\alpha} \boldsymbol{\alpha}^{\top}-K^{-1}\right) \frac{\partial K}{\partial \theta_j}
+\end{equation*}
+
+\noindent These entries require the coefficients of $\boldsymbol{\alpha}\boldsymbol{\alpha}^{\top}-K^{-1}$ and of $\frac{\partial K}{\partial\theta_j}$.
+
+\vspace{0.2cm}
+
+\noindent For $\boldsymbol{\alpha}\boldsymbol{\alpha}^{\top}-K^{-1}$, first compute $\boldsymbol{\alpha}$. Since $K^{-1}$ was obtained in the preceding step, this takes $O(n^2)$ operations. The outer product and subsequent subtraction likewise cost $O(n^2)$ each.
+
+\vspace{0.2cm}
+
+\noindent Hence the first factor $\boldsymbol{\alpha}\boldsymbol{\alpha}^{\top}-K^{-1}$ costs $O(n^2)$.
+
+\vspace{0.2cm}
+
+\noindent For $\frac{\partial K}{\partial\theta_j}$, differentiating all matrix entries takes $O(n^2)$ operations.
+
+\vspace{0.2cm}
+
+\noindent Computing the $n$ diagonal entries of $\left(\boldsymbol{\alpha}\boldsymbol{\alpha}^{\top}-K^{-1}\right)\frac{\partial K}{\partial\theta_j}$ requires $n$ products per diagonal entry, for another $O(n^2)$ operations.
+
+\vspace{0.2cm}
+
+\noindent Combining these steps, assuming $K^{-1}$ is already known, the gradient requires a partial derivative for each hyperparameter. Therefore:
+
+\begin{center}
+    \textbf{Computing the log-likelihood gradient costs $O(|\bm{\theta}|\,n^2)$ operations.}
+\end{center}
+
+\newpage
+
+\section{Gaussian Process Prediction}
+
+\subsection{Theory}
+\noindent Consider the \textbf{training} set $\mathcal{D}=\left\{(x_i,y_i)\mid i=1,\ldots,n\right\}$. We seek a regression function $f$ satisfying:
+
+\begin{equation}
+y_{i}=f\left(x_{i}\right)+\varepsilon_{i}, \quad \varepsilon_{i} \stackrel{i.i.d.}{\sim} \mathcal{N}\left(0, \sigma^{2}\right)
+\end{equation}
+
+\noindent A Gaussian-process prior over functions is specified by a mean and covariance function. Here we assume a zero mean:
+
+\begin{equation}
+    f \sim \mathcal{GP}(0, K(\cdot, \cdot))
+\end{equation}
+
+\vspace{0.2cm}
+
+\noindent Now consider an independent \textbf{test} set $\mathcal{T}=\left\{(x_i^*,y_i^*)\mid i=1,\ldots,m\right\}$.
+
+\vspace{0.2cm}
+
+\noindent We have inputs $(x_1^*,\ldots,x_m^*)$ and want to predict $(y_1^*,\ldots,y_m^*)$.
+
+\vspace{0.2cm}
+
+\noindent Any finite collection of GP random variables forms a Gaussian vector. Thus the test outputs $(y_1^*,\ldots,y_m^*)$ generated by the same function $f$ are jointly Gaussian:
+
+\begin{equation}
+y_{i}^{*}=f\left(x_{i}^{*}\right)+\varepsilon_{i}^{*}, \quad \varepsilon_{i}^{*} \stackrel{i.i.d.}{\sim} \mathcal{N}\left(0, \sigma^{2}\right)
+\end{equation}
+
+\noindent Introduce the following notation for the training and test vectors:
+
+\begin{equation*}
+    \begin{aligned}
+        \mathbf{X} &= \begin{bmatrix}
+        x_{1} \\
+        \vdots \\
+        x_{n}
+        \end{bmatrix}, \quad
+        \mathbf{X}^{*} = \begin{bmatrix}
+        x_{1}^{*} \\
+        \vdots \\
+        x_{m}^{*}
+        \end{bmatrix}, \quad
+        \mathbf{Y} = \begin{bmatrix}
+        y_{1} \\
+        \vdots \\
+        y_{n}
+        \end{bmatrix}, \quad
+        \mathbf{Y}^{*} = \begin{bmatrix}
+        y_{1}^{*} \\
+        \vdots \\
+        y_{m}^{*}
+        \end{bmatrix}, \\[10pt]
+        \boldsymbol{\varepsilon} &= \begin{bmatrix}
+        \varepsilon_{1} \\
+        \vdots \\
+        \varepsilon_{n}
+        \end{bmatrix}, \quad
+        \boldsymbol{\varepsilon}^{*} = \begin{bmatrix}
+        \varepsilon_{1}^{*} \\
+        \vdots \\
+        \varepsilon_{m}^{*}
+        \end{bmatrix}, \quad
+        \mathbf{f} = \begin{bmatrix}
+        f\left(x_{1}\right) \\
+        \vdots \\
+        f\left(x_{n}\right)
+        \end{bmatrix}, \quad
+        \mathbf{f}^{*} = \begin{bmatrix}
+        f\left(x_{1}^{*}\right) \\
+        \vdots \\
+        f\left(x_{m}^{*}\right)
+        \end{bmatrix}.
+    \end{aligned}
+\end{equation*}
+
+\vspace{0.2cm}
+
+\noindent The joint law of two multivariate Gaussian vectors is itself multivariate Gaussian. Hence the joint distribution of $\mathbf f$ and $\mathbf f^*$, conditional on $\mathbf X$ and $\mathbf X^*$, is \cite{GP-chuong}:
+
+\begin{equation}
+\begin{bmatrix}
+\mathbf{f} \\
+\mathbf{f}^{*}
+\end{bmatrix}
+\mid
+\mathbf{X}, \mathbf{X}^*
+\sim \mathcal{N}\left(
+0,
+\begin{bmatrix}
+K(\mathbf{X}, \mathbf{X}) & K\left(\mathbf{X}, \mathbf{X}^{*}\right) \\
+K\left(\mathbf{X}^{*}, \mathbf{X}\right) & K\left(\mathbf{X}^{*}, \mathbf{X}^{*}\right)
+\end{bmatrix}
+\right)
+\end{equation}
+
+\noindent with the following definitions:
+\begin{itemize}
+    \item $K(\mathbf{X}, \mathbf{X})$ : an $n \times n$ matrix with $K(\mathbf{X}, \mathbf{X})_{i,j}=K\left(x_{i}, x_{j}\right)$,
+    \item $K\left(\mathbf{X}^{*}, \mathbf{X}^{*}\right)$ : an $m \times m$ matrix with $K(\mathbf{X^*}, \mathbf{X^*})_{i,j}=K\left(x_{i}^{*}, x_{j}^{*}\right)$,
+    \item $K\left(\mathbf{X}, \mathbf{X}^{*}\right)$ : an $n \times m$ matrix with $K(\mathbf{X}, \mathbf{X^*})_{i,j}=K\left(x_{i}, x_{j}^{*}\right)$,
+    \item $K\left(\mathbf{X^*}, \mathbf{X}\right)$ : an $m \times n$ matrix with $K(\mathbf{X^*}, \mathbf{X})_{i,j}=K\left(x_{i}^*, x_{j}\right)$.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Assuming independent, identically distributed noise gives \cite{GP-chuong}:
+
+\begin{equation}
+\left[\begin{array}{c}\boldsymbol{\varepsilon} \\ \boldsymbol{\varepsilon}^{*}\end{array}\right] 
+\sim \mathcal{N}
+\left(0,
+\left[\begin{array}{cc}\sigma^2\mathbf{I} & 0 \\ 
+0 & \sigma^2\mathbf{I}\end{array}\right]\right).
+\end{equation}
+
+\noindent Since a sum of independent Gaussian vectors is Gaussian, it follows that:
+
+\begin{equation}
+\left[\begin{array}{c}\mathbf{Y} \\ \mathbf{Y}^{*}\end{array}\right]  \mid \mathbf{X}, \mathbf{X}^* = \left[\begin{array}{c}\mathbf{f} \\ \mathbf{f}^{*}\end{array}\right] + \left[\begin{array}{c}\boldsymbol{\varepsilon} \\ \boldsymbol{\varepsilon}^{*}\end{array}\right] 
+\sim \mathcal{N}
+\left(0,
+\left[\begin{array}{cc}K(\mathbf{X}, \mathbf{X}) + \sigma^2\mathbf{I} & K\left(\mathbf{X}, \mathbf{X}^{*}\right) \\ K\left(\mathbf{X}^{*}, \mathbf{X}\right) & K\left(\mathbf{X}^{*}, \mathbf{X}^{*}\right) + \sigma^2\mathbf{I} \end{array}\right]\right).
+\end{equation}
+
+\noindent Using the Gaussian conditioning formula gives \cite{GP-chuong}:
+
+\begin{equation}
+    \mathbf{Y}^{*} \mid \mathbf{Y}, \mathbf{X},\mathbf{X}^* \sim \mathcal{N}\left(\mu^{*}, \Sigma^{*}\right),
+\end{equation}
+
+\noindent where:
+
+\begin{equation}
+\label{equation-GP-exact}
+    \begin{aligned}
+    \mu^{*} & =K\left(\mathbf{X}^{*}, \mathbf{X}\right)\left(K(\mathbf{X}, \mathbf{X})+\sigma^{2} \mathbf{I}\right)^{-1} \mathbf{Y} \\
+    \Sigma^{*} & =K\left(\mathbf{X}^{*}, \mathbf{X}^{*}\right)+\sigma^{2} \mathbf{I}-K\left(\mathbf{X}^{*}, \mathbf{X}\right)\left(K(\mathbf{X}, \mathbf{X})+\sigma^{2} \mathbf{I}\right)^{-1} K\left(\mathbf{X}, \mathbf{X}^{*}\right)
+    \end{aligned}
+\end{equation}
+
+\noindent Predictions on the test set therefore require $\mu^*$ (the conditional mean) and $\Sigma^*$ (the conditional covariance). They provide both point estimates and a measure of predictive uncertainty.
+\subsection{Complexity}
+
+\noindent We now analyze the computational cost of the predictive mean and standard deviation.
+
+\vspace{0.2cm}
+
+\noindent Computing $\mu^*$ and $\Sigma^*$ involves the matrix $K(\mathbf X,\mathbf X)+\sigma^2\mathbf I$. Section \ref{complex-optimisation} showed that its factorization takes $O(n^3)$ operations.
+
+\vspace{0.2cm}
+
+\noindent \underline{For $\mu^*$:}
+\vspace{0.2cm}
+
+\noindent Multiplying an $n\times n$ matrix by $\mathbf Y$ costs $O(n^2)$; multiplying the result by $K(\mathbf X^*,\mathbf X)$, an $m\times n$ matrix, costs $O(mn)$. The $O(n^3)$ factorization remains dominant in the regime considered here.
+
+\begin{center}
+    \textbf{Computing $\mu^*$ has $O(n^3)$ complexity.}
+\end{center}
+
+\vspace{0.2cm}
+
+\noindent \underline{For $\Sigma^*$:}
+\vspace{0.2cm}
+
+\noindent Computing $\Sigma^*$ involves products of the previously factored covariance matrix with $K(\mathbf X,\mathbf X^*)$ ($n\times m$) and $K(\mathbf X^*,\mathbf X)$ ($m\times n$).
+
+\vspace{0.2cm}
+
+\noindent Multiplying an $n\times n$ matrix by an $n\times m$ matrix costs $O(mn^2)$. The subsequent product costs further matrix operations. In the setting considered here, the factorization contributes $O(n^3)$; the final matrix addition costs $O(m^2)$.
+
+\begin{center}
+    \textbf{The stated covariance cost is $O(n^3)$ when $m$ does not grow faster than $n$.}
+\end{center}
+
+\vspace{0.2cm}
+
+\noindent \underline{Memory complexity:}
+\vspace{0.2cm}
+
+\noindent Memory is dominated by storing the covariance matrices, especially $K(\mathbf X,\mathbf X)$, $K(\mathbf X^*,\mathbf X)$, and $K(\mathbf X^*,\mathbf X^*)$. For $m$ comparable to $n$, these require $O(n^2)$ space.
+
+\begin{center}
+    \textbf{Memory complexity is $O(n^2)$ for $m=O(n)$.}
+\end{center}
+
+\newpage
+
+\section{Illustrating the Scalability Problem}
+\label{sec:PROBLEME_GP_EXACT}
+
+As shown above, exact GPs are computationally demanding: the training cost scales as $O(n^3)$ and memory as $O(n^2)$.
+
+\vspace{0.2cm}
+
+\noindent Measuring memory use accurately is difficult, so the experiments below focus primarily on computation time.
+
+\subsection{Matrix Inversion}
+
+\vspace{0.2cm} The principal bottleneck is the factorization of the covariance matrix.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{COURBES_PYTHON_C2_PROBLEME_GP_EXACT/TEMPS_INV_MATRICE.png}
+    \caption{Matrix inversion time as a function of matrix size}
+    \label{fig:temps_inv_matrice}
+\end{figure}
+
+\noindent Figure \ref{fig:temps_inv_matrice} compares mean inversion times across \code{numpy}, \code{scipy}, and \code{lapack}, using methods including Gaussian elimination and Cholesky factorization.
+
+\vspace{0.2cm}
+
+\noindent As expected, the measured scaling approaches a slope of about 3 for sufficiently large matrices (Figure \ref{fig:temps_inv_matrice}).
+
+\subsection{Exact Gaussian Processes}
+
+We use the Python GP library \code{GPflow} to benchmark hyperparameter optimization and prediction time for an exact GP (Figure \ref{fig:temps_GP_exact}).
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{COURBES_PYTHON_C2_PROBLEME_GP_EXACT/TEMPS_GPFLOW_EXACT.png}
+    \caption{Computation time versus dataset size with \code{GPflow}}
+    \label{fig:temps_GP_exact}
+\end{figure}
+
+\noindent The plot confirms that optimization is the costliest step, roughly ten times slower than prediction in this experiment. Optimization repeatedly factors the covariance matrix, whereas prediction needs only one evaluation after fitting.
+
+\vspace{0.2cm}
+
+\noindent Slopes close to 3 are also consistent with the theoretical estimates above.
+
+\newpage
+
+\noindent We next run the same code with \code{GPy}:
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{COURBES_PYTHON_C2_PROBLEME_GP_EXACT/TEMPS_GPY_EXACT.png}
+    \caption{Computation time versus dataset size with \code{GPy}}
+    \label{fig:temps_GP_exact_2}
+\end{figure}
+
+\noindent The results differ substantially. The optimization slope is about $2.61$, below the expected value of 3. After optimization, the prediction slope is about $1.48$, which is also unexpectedly low compared with the naive cubic estimate.
+
+\vspace{0.2cm}
+
+\noindent Prediction can reuse a factorization computed during the final optimization step, potentially lowering its additional cost to $O(n^2)$. The measured slope here is even lower, which remains surprising.
+
+\vspace{0.2cm}
+
+\noindent These \code{GPy} results are difficult to explain from the available documentation. The Python routines used are not ostensibly scalable.
+
+\vspace{0.2cm}
+
+\noindent In addition, prediction time changes sharply after the training set exceeds 100 points. A change in \code{GPy}'s internal computation strategy might partly explain this shift, but this remains a hypothesis.
+
+\subsection{The Need for Scalable Methods}
+
+The preceding plots show that exact GPs are impractical for large datasets. At around 5,000 observations, computation already takes approximately 100 seconds in this experiment. With cubic growth, exact GP regression on a personal computer becomes especially difficult above 10,000 observations.
+
+\vspace{0.2cm}
+
+\noindent Approximation methods that reduce computational complexity are therefore needed to handle substantially larger datasets.

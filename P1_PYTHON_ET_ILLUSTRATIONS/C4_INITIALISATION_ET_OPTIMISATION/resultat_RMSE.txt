@@ -1,0 +1,23 @@
+Sarcos - 1200 train - 200 test - 100 induits 
+RMSE Exact : 3.460789640463685
+RMSE VFE points induits aléatoire du dataset de train OPT :  3.8738290555830233
+RMSE VFE points induits k moyennes OPT : 3.8755741605319924
+RMSE VFE points induits aléatoire du dataset de train NO OPT :  3.9778794265661883
+RMSE VFE points induits k moyennes NO OPT : 3.967440257269405
+----------------------------------------
+
+Diamonds - 1200 train - 200 test - 100 induits 
+RMSE Exact : 516.6803515539239
+RMSE VFE points induits aléatoire du dataset de train OPT :  536.5150321431938
+RMSE VFE points induits k moyennes OPT : 536.5106557909096
+RMSE VFE points induits aléatoire du dataset de train NO OPT :  573.1824331993167
+RMSE VFE points induits k moyennes NO OPT : 568.49061492915
+----------------------------------------
+
+Borehole - 1200 train - 200 test - 100 induits 
+RMSE Exact : 0.5511765265916304
+RMSE VFE points induits aléatoire du dataset de train OPT :  0.6090689868995229
+RMSE VFE points induits k moyennes OPT : 0.6078433794106993
+RMSE VFE points induits aléatoire du dataset de train NO OPT :  1.5479868637485146
+RMSE VFE points induits k moyennes NO OPT : 1.2917503163671658
+----------------------------------------

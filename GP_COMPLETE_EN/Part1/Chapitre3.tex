@@ -1,0 +1,706 @@
+\chapter{Inducing-Point Methods}
+\label{ch:inducing-point}
+
+This chapter examines inducing-point approximations for Gaussian processes. By representing the training data through a smaller set of inducing variables, these methods reduce computation, potentially at the cost of accuracy.
+
+\section{Theory}
+
+We develop the inducing-point methods implemented by the two Python libraries studied here, \underline{GPy} and \underline{GPflow}. Many other approximations based on this idea are surveyed in \textit{A Unifying View of Sparse Approximate Gaussian Process Regression}.
+
+\subsection{General Framework}
+
+The objective is to reduce the cost of estimating GP parameters. Introduce $l$ inducing variables $\mathbf u=[u_1,\dots,u_l]^T$. For now, assume that the inducing locations have already been chosen; their selection is addressed later.
+
+\vspace{0.2cm}
+
+\noindent Start with the exact identity:
+
+\begin{equation*}
+p(\mathbf{f}^{*},\mathbf{f})=\int p(\mathbf{f}^{*},\mathbf{f},\mathbf{u})\text{d}\mathbf{u}=\int p(\mathbf{f}^{*},\mathbf{f} \mid \mathbf{u}) \times p(\mathbf{u})\text{d}\mathbf{u} \quad \text{where} \quad \mathbf{u} \sim \mathcal{N}(0,K_{\mathbf{u},\mathbf{u}})
+\end{equation*}
+
+\noindent This identity involves no approximation. The key simplifying assumption behind inducing-point methods is to treat $\mathbf f^*$ and $\mathbf f$ as conditionally independent given $\mathbf u$.
+
+\vspace{0.2cm}
+
+\noindent Under this approximation:
+
+\begin{equation}
+\label{eq-induc-approx}
+    p(\mathbf{f}^{*},\mathbf{f}) \approx
+ \int p(\mathbf{f}^{*}|\mathbf{u}) \times p(\mathbf{f}|\mathbf{u}) \times p(\mathbf{u})\text{d}\mathbf{u}
+\end{equation}
+
+\noindent Define the following notation for later use:
+
+\begin{equation*}
+\mathbf{Q}_{a,b}\underset{\text{def}}{=}
+K_{a,\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1}  K_{\mathbf{u},b}
+\end{equation*}
+
+\noindent The two conditional distributions in equation \ref{eq-induc-approx} are:
+
+
+\begin{align}
+\label{train-test-cond}
+    \mathbf{f}\mid \mathbf{u}
+    & \sim \mathcal{N}\left(K_{\mathbf{X},\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}}\right) \\
+    \mathbf{f}^*\mid \mathbf{u} 
+    &\sim \mathcal{N}\left(K_{\mathbf{X}^*,\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} \right)
+\end{align}
+
+\noindent These expressions explain the name ``inducing points'': $\mathbf f$ and $\mathbf f^*$ interact only through $\mathbf u$, which induces dependence between training and test sets.
+
+\vspace{0.2cm}
+
+\noindent Equations \ref{train-test-cond} can also be viewed as special cases of the exact equations \ref{equation-GP-exact}, with $\mathbf u$ playing the role of noiseless observations.
+
+\vspace{0.2cm}
+
+\noindent The covariance matrices have the form $K_{\dots,\dots}-\mathbf Q_{\dots,\dots}$ and are positive semidefinite.
+
+\vspace{0.2cm}
+
+\noindent The matrix $\mathbf Q$ reflects how much information about the process covariance $K$ is conveyed by $\mathbf u$.
+
+\vspace{0.2cm}
+
+\noindent Equations \ref{train-test-cond} underlie the inducing-point methods below. DTC and FITC make different approximations to these expressions.
+
+\vspace{0.2cm}
+
+\noindent To distinguish distributions under an approximation from exact distributions, we use:
+
+\begin{equation*}
+    \underset{\text{Method}}{\sim}
+\end{equation*}
+
+\subsection{SoD: Subset of Data}
+
+The simplest approach fits an exact GP to only $l<n$ training observations, ignoring the rest. Its computational cost falls to $O(l^3)$, but even a carefully chosen subset may fail to capture realistic uncertainty \cite{Rasmussen-unif-GP-induc}.
+
+\subsection{DTC: Deterministic Training Conditional}
+
+This approximation has appeared under several names; DTC is now the conventional term \cite{Rasmussen-unif-GP-induc}.
+\begin{itemize}
+    \item DTC (Deterministic Training Conditional) Csato and Opper (2002)
+    \item PLV (Projected Latent Variables) Seeger et al. (2003)
+    \item PPA (Projected Process Approximation) Rasmussen and Williams (2006, Chapter 8)
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Informally, DTC evaluates a likelihood involving all $n$ training observations through a projection from the $l$ inducing variables. It seeks to retain information while using smaller matrices. Specifically, the relationship between $\mathbf f$ and $\mathbf u$ is assumed deterministic:
+
+\begin{equation}
+\label{train-test-cond-DTC}
+\begin{aligned}
+    \mathbf{f} \mid \mathbf{u} 
+    &\underset{\text{DTC}}{\sim} \mathcal{N}\left(K_{\mathbf{X},\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad 0 \right) \\
+    \mathbf{f}^*\mid \mathbf{u} 
+    &\underset{\text{DTC}}{\sim}  \mathcal{N}\left(K_{\mathbf{X}^*,\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} \right)
+\end{aligned}
+\end{equation}
+
+
+\noindent Here $K_{\mathbf X,\mathbf u}K_{\mathbf u,\mathbf u}^{-1}\mathbf u$ is the projection from the inducing-variable space.
+
+\vspace{0.2cm}
+
+\noindent These expressions yield the joint distribution:
+
+\begin{equation}
+\label{join-DTC}
+\begin{bmatrix}
+\mathbf{f} \\
+\mathbf{f}^{*}
+\end{bmatrix}
+\underset{\text{DTC}}{\sim}
+ \mathcal{N}\left(0 , 
+\left[\begin{array}{cc} \mathbf{Q}_{\mathbf{X},\mathbf{X}} 
+& 
+\mathbf{Q}_{\mathbf{X},\mathbf{X}^*} 
+\\ 
+\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} 
+&
+K_{\mathbf{X}^*,\mathbf{X}^*}
+\end{array}\right] \right)
+\end{equation}
+
+\noindent The corresponding conditional distribution is:
+
+\begin{equation}
+\label{COND-DTC}
+\mathbf{Y}^* \mid \mathbf{Y}\underset{\text{DTC}}{\sim}
+\mathcal{N}\left(\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right)^{-1}\mathbf{Y} \quad , \quad K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} \left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right)^{-1} \mathbf{Q}_{\mathbf{X},\mathbf{X}^*} \right)   
+\end{equation}
+
+\noindent Equation \ref{COND-DTC} resembles the exact result \ref{equation-GP-exact}, with covariance $K$ effectively replaced by $\mathbf Q$. Its predictive parameters are:
+
+\begin{equation*}
+    \begin{aligned}
+    \mu^{*}_{\text{DTC}} & =\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right)^{-1}\mathbf{Y} \\
+    \Sigma^{*}_{\text{DTC}} & =K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} \left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right)^{-1} \mathbf{Q}_{\mathbf{X},\mathbf{X}^*} 
+    \end{aligned}
+\end{equation*}
+
+\noindent For convenience, introduce:
+
+\begin{equation*}
+\mathbf{\Sigma} \underset{\text{def}}{=} \left(\sigma^{-2}K_{\mathbf{u},\mathbf{X}}K_{\mathbf{X},\mathbf{u}}+K_{\mathbf{u},\mathbf{u}}\right)^{-1}
+\end{equation*}
+
+\noindent The predictive parameters can then be rewritten as:
+
+\begin{equation}
+\label{param-DTC}
+    \begin{aligned}
+    \mu^{*}_{\text{DTC}} & =\sigma^{-2}K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\mathbf{Y} \\
+    \Sigma^{*}_{\text{DTC}} & =K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*} 
+    \end{aligned}
+\end{equation}
+
+\noindent To obtain the model likelihood, note that the DTC prior on $\mathbf f$ is:
+
+\begin{equation*}
+    \mathbf{f} \underset{\text{DTC}}{\sim} \mathcal{N}\left(0 , \mathbf{Q}_{\mathbf{X},\mathbf{X}}\right)
+\end{equation*}
+
+\noindent The model log likelihood is therefore \cite{logvrai-DTC-VFE-FITC-bauer}:
+
+\begin{equation}
+\label{logvrai-DTC}
+    \mathcal{F} = -\frac{1}{2}\mathbf{Y}^{\top}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right)^{-1}\mathbf{Y}  - \frac{1}{2}\log\left\lvert\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right\lvert - \frac{n}{2}\log(2\pi)
+\end{equation}
+
+\noindent We will show that equations \ref{param-DTC} and \ref{logvrai-DTC} substantially reduce computational cost.
+
+\subsection{FITC: Fully Independent Training Conditional}
+
+This method has also appeared under several names; FITC is now the standard designation \cite{Rasmussen-unif-GP-induc}.
+\begin{itemize} 
+\item FITC (Fully Independent Training Conditional)Rasmussen and Williams (2006, Chapter 8)
+\item SGPP (Sparse Gaussian Processes using Pseudo-inputs) Snelson and Ghahramani (2005)
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Unlike DTC, FITC assumes:
+
+
+\begin{equation}
+\label{cond-FITC}
+\begin{aligned}
+    \mathbf{f} \mid \mathbf{u} 
+    & \underset{\text{FITC}}{\sim} \mathcal{N}\left(K_{\mathbf{X},\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad \text{diag}\left(K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}}\right) \right)
+    \\
+    \mathbf{f}^*\mid \mathbf{u} 
+    & \underset{\text{FITC}}{\sim}  \mathcal{N}\left(K_{\mathbf{X}^*,\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} \mathbf{u} \quad , \quad K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} \right)
+\end{aligned}
+\end{equation}
+
+
+\noindent FITC does not impose a deterministic relationship between $\mathbf f$ and $\mathbf u$: it retains the exact diagonal conditional variances while approximating off-diagonal dependence. The joint model is:
+
+\begin{equation}
+\begin{bmatrix}
+\mathbf{f} \\
+\mathbf{f}^{*}
+\end{bmatrix}
+\underset{\text{FITC}}{\sim}
+ \mathcal{N}\left(0 , 
+\left[\begin{array}{cc} \mathbf{Q}_{\mathbf{X},\mathbf{X}}- \text{diag}\left(K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}}\right)
+& 
+\mathbf{Q}_{\mathbf{X},\mathbf{X}^*} 
+\\ 
+\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} 
+&
+K_{\mathbf{X}^*,\mathbf{X}^*}
+\end{array}\right] \right)
+\end{equation}
+
+\noindent Relative to DTC in \ref{join-DTC}, only the upper-left covariance block changes. Its diagonal retains the exact variance terms.
+
+\vspace{0.2cm}
+
+\noindent Introduce the following shorthand:
+
+\begin{equation*}
+\mathbf{\Lambda} \underset{\text{def}}{=} \text{diag}\left(K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^{2}\mathbf{I}\right)  
+\end{equation*}
+
+\noindent The conditional distribution follows:
+
+\begin{equation}
+\label{DTC}
+\mathbf{Y}^* \mid \mathbf{Y}\underset{\text{FITC}}{\sim}
+\mathcal{N}\left(\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \mathbf{\Lambda} \right)^{-1}\mathbf{Y} \quad , \quad K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} \left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \mathbf{\Lambda} \right)^{-1} \mathbf{Q}_{\mathbf{X},\mathbf{X}^*} \right)   
+\end{equation}
+
+\noindent Compared with DTC in \ref{COND-DTC}, the inverse includes an additional diagonal correction from the exact process covariance. The predictive parameters are:
+
+\begin{equation*}
+\label{equation-GP-FITC}
+    \begin{aligned}
+    \mu^{*}_{\text{FITC}} & =\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \mathbf{\Lambda} \right)^{-1}\mathbf{Y} \\
+    \Sigma^{*}_{\text{FITC}} & =K_{\mathbf{X}^*,\mathbf{X}^*}-\mathbf{Q}_{\mathbf{X}^*,\mathbf{X}} \left(\mathbf{Q}_{\mathbf{X},\mathbf{X}} + \mathbf{\Lambda} \right)^{-1} \mathbf{Q}_{\mathbf{X},\mathbf{X}^*} 
+    \end{aligned}
+\end{equation*}
+
+\noindent For convenience, introduce:
+
+\begin{equation*}
+\mathbf{\Sigma} \underset{\text{def}}{=} \left(K_{\mathbf{u},\mathbf{u}} + K_{\mathbf{u},\mathbf{X}}\Lambda^{-1}K_{\mathbf{X},\mathbf{u}}\right)  
+\end{equation*}
+
+\noindent The parameters can then be expressed as:
+
+\begin{equation}
+\label{param-FITC}
+    \begin{aligned}
+    \mu^{*}_{\text{FITC}} & =K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\Lambda^{-1}\mathbf{Y} \\
+    \Sigma^{*}_{\text{FITC}} & =K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*} 
+    \end{aligned}
+\end{equation}
+
+\noindent For the likelihood, the FITC prior on $\mathbf f$ is:
+
+\begin{equation*}
+    \mathbf{f} \underset{\text{FITC}}{\sim} \mathcal{N}\left(0 , \mathbf{Q}_{\mathbf{X},\mathbf{X}}+\text{diag}\left(K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}}\right) \right)
+\end{equation*}
+
+\noindent Thus the negative log likelihood is \cite{logvrai-DTC-VFE-FITC-bauer}:
+
+\begin{equation}
+\label{logvrai-FITC}
+    \mathcal{F} = -\frac{1}{2}\mathbf{Y}^{\top}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\mathbf{\Lambda}\right)^{-1}\mathbf{Y} - \frac{1}{2}\log\left\lvert\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\mathbf{\Lambda}\right\lvert - \frac{n}{2}\log(2\pi)
+\end{equation}
+
+\noindent Equations \ref{param-FITC} and \ref{logvrai-FITC} likewise lead to substantial computational savings.
+
+\subsection{VFE: Variational Free Energy}
+
+The final method uses a variational formulation that jointly determines inducing locations and kernel hyperparameters by maximizing a lower bound on the exact log marginal likelihood.
+
+\vspace{0.2cm}
+
+\noindent Introduced by Michalis Titsias \cite{GP-induc-tistias} and extended by Hensman and colleagues \cite{GP-induc-Hensman,VFE-method-Hensman}, VFE addresses problems with DTC and FITC. In those methods, inducing locations act as extra hyperparameters in an approximate model; maximizing its likelihood may give unsatisfactory predictions and can overfit when many inducing locations are optimized.
+
+\vspace{0.2cm}
+
+\noindent VFE takes a different view: it minimizes a divergence between the exact GP posterior and a variational approximation. Inducing locations are selected to improve that approximation.
+
+\vspace{0.2cm}
+
+\noindent Formally, write:
+
+\begin{equation*}
+p(\mathbf{y}^*,\mathbf{y})=\int p(\mathbf{y}^* \mid \mathbf{f}) \times p(\mathbf{f} \mid \mathbf{y})\text{d}\mathbf{f}
+\end{equation*}
+
+\noindent Introducing the inducing variables gives:
+
+\begin{equation*}
+p(\mathbf{y}^*,\mathbf{y})=\int p(\mathbf{y}^* \mid \mathbf{f}, \mathbf{u}) \times p(\mathbf{f} \mid \mathbf{y}, \mathbf{u}) \times p(\mathbf{u} \mid \mathbf{y})\text{d}\mathbf{f}\text{d}\mathbf{u}
+\end{equation*}
+
+\noindent Assume $\mathbf y^*$ and $\mathbf f$ are conditionally independent given $\mathbf u$, so $p(\mathbf y^*\mid\mathbf f,\mathbf u)=p(\mathbf y^*\mid\mathbf u)$. The observations $\mathbf y$ are noisy versions of $\mathbf f$; under the approximation, this leads to the factorization used below.
+
+\vspace{0.2cm}
+
+\noindent The equation can then be rewritten as:
+
+\begin{equation}
+\label{formulation-DTC}
+p(\mathbf{y}^*,\mathbf{y})\underset{\text{VFE}}{=}\int p(\mathbf{y}^* \mid \mathbf{u}) \times p(\mathbf{f} \mid \mathbf{u}) \times p(\mathbf{u} \mid \mathbf{y})\text{d}\mathbf{f}\text{d}\mathbf{u} = \int p(\mathbf{y}^* \mid \mathbf{u}) \times p(\mathbf{u} \mid \mathbf{y})\text{d}\mathbf{u}
+\end{equation}
+
+\noindent For simplicity, define:
+
+\begin{equation*}
+\mathbf{\Sigma} \underset{\text{def}}{=} \left(\sigma^{-2}K_{\mathbf{u},\mathbf{X}}K_{\mathbf{X},\mathbf{u}}+K_{\mathbf{u},\mathbf{u}}\right)^{-1}
+\end{equation*}
+
+\noindent Using equation \ref{formulation-DTC}, we obtain the predictive mean and covariance in the variational formulation \cite{GP-induc-tistias}.
+
+\begin{equation}
+\label{equation-GP-VFE-simpl}
+    \begin{aligned}
+    \mu^{*}_{\text{VFE}} & = \sigma^{-2}K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\mathbf{y} \\
+    \Sigma^{*}_{\text{VFE}} & = K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*} 
+    \end{aligned}
+\end{equation}
+
+\noindent The resulting predictive equations have the same algebraic form as DTC in \ref{param-DTC}. The methods differ in how they choose inducing locations and kernel parameters, so the matrices generally have different values.
+
+\vspace{0.2cm}
+
+\noindent We now examine how the model hyperparameters are chosen \cite{GP-induc-Hensman}. Begin with the log marginal likelihood \cite{GP-induc-VFE-turner-cours}:
+
+\begin{equation*}
+    \mathcal{L}(\mathbf{\bm{\theta}}) = \log(p(\mathbf{y} \mid \mathbf{\bm{\theta}})) = \log\left(\int p(\mathbf{y},\mathbf{f} \mid \mathbf{\bm{\theta}})\text{d}\mathbf{f}\right) = \log\left(\int p(\mathbf{y},\mathbf{f} \mid \mathbf{\bm{\theta}}) \frac{p_{\text{VFE}}(\mathbf{f})}{p_{\text{VFE}}(\mathbf{f})}\text{d}\mathbf{f}\right)
+\end{equation*}
+
+\noindent By concavity of the logarithm:
+
+\begin{equation*}
+    \mathcal{L}(\mathbf{\bm{\theta}}) \geq \int p_{\text{VFE}}(\mathbf{f}) \times \log\left(\frac{p(\mathbf{y},\mathbf{f} \mid \mathbf{\bm{\theta}})}{p_{\text{VFE}}(\mathbf{f})}\right)\text{d}\mathbf{f}
+\end{equation*}
+
+\noindent Also note that:
+
+\begin{equation*}
+    p_{\text{VFE}}(\mathbf{f}) = p_{\text{VFE}}(\mathbf{u},\mathbf{f}) = p_{\text{VFE}}(\mathbf{f} \mid \mathbf{u}) \times p_{\text{VFE}}(\mathbf{u}) = p(\mathbf{f} \mid \mathbf{u}) \times p_{\text{VFE}}(\mathbf{u})
+\end{equation*}
+
+\noindent Substituting gives:
+
+\begin{equation*}
+    \mathcal{L}(\bm{\theta}) \geq \int p_{\text{VFE}}(\mathbf{f}) \times \log\left(\frac{p(\mathbf{y},\mathbf{f} \mid \bm{\theta})}{p(\mathbf{f} \mid \mathbf{u}) \times p_{\text{VFE}}(\mathbf{u})}\right)\text{d}\mathbf{f} = \int p_{\text{VFE}}(\mathbf{f}) \times \log\left(\frac{p(\mathbf{y} \mid \mathbf{f} , \bm{\theta}) \times p(\mathbf{f} \mid \mathbf{u}) \times p(\mathbf{u})}{p(\mathbf{f} \mid \mathbf{u}) \times p_{\text{VFE}}(\mathbf{u})}\right)\text{d}\mathbf{f}
+\end{equation*}
+
+\noindent Simplification then yields \cite{COURS-induc-tiao}:
+
+\begin{equation}
+    \mathcal{L}(\bm{\theta}) \geq \int p_{\text{VFE}}(\mathbf{f}) \times \log\left(p(\mathbf{y} \mid \mathbf{f} , \bm{\theta})\right)\text{d}\mathbf{f} - \int p_{\text{VFE}}(\mathbf{f}) \log \left(\frac{p_{\text{VFE}}(\mathbf{u})}{p(\mathbf{u})}\right)\text{d}\mathbf{f}
+\end{equation}
+
+\noindent Recognizing the expectation of a quadratic form and a Kullback--Leibler divergence gives:
+
+\begin{equation}
+    \mathcal{L}(\bm{\theta}) \geq \mathrm{E}\left( \log p(\mathbf{y} \mid \mathbf{f} , \bm{\theta}) \right)_{p_{\text{VFE}}(\mathbf{f})} - \mathbf{KF}\left(p_{\text{VFE}}(\mathbf{u}) \mid \mid p(\mathbf{u})\right)
+\end{equation}
+
+\noindent The goal is to choose $\bm\theta$ and $p_{\text{VFE}}(\mathbf u)$ to maximize this lower bound. It is called the evidence lower bound, or ELBO. Algebraic manipulation \cite{COURS-induc-tiao,titsias-proof} gives the following expression for GP regression \cite{GP-induc-tistias}:
+
+\begin{equation}
+    \mathcal{F}(\mathbf{u},\bm{\theta}) = - \frac{n}{2} \log(2\pi) - \frac{1}{2} \log \left\lvert \mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right\rvert - \frac{1}{2} \mathbf{Y}^{\top} \left( \mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right)^{-1} \mathbf{Y} - \frac{1}{2 \sigma^2} \text{tr}\left( K_{\mathbf{X},\mathbf{X}} - \mathbf{Q}_{\mathbf{X},\mathbf{X}} \right)
+\end{equation}
+
+\noindent This is the \textbf{ELBO} (evidence lower bound), which we maximize instead of the exact log marginal likelihood.
+
+\section{Complexity}
+
+This section analyzes the time complexity of evaluating approximate GP parameters. Memory complexity is not developed in detail here.
+
+\subsection{General Matrix Costs}
+
+We first recall standard matrix-operation costs used below.
+\begin{itemize}
+    \item Sum of $A[m \times n] \times B[m \times n]$ : $ O(mn)$
+    \item Product of $A[m \times n] \times B[n \times l]$ : $ O(mnl)$
+    \item Product of $A[m \times n] \times B[n \times 1]$ : $ O(mn)$
+    \item Inverse of $A[n \times n]$ : $ O(n^3)$
+    \item Determinant of $A[n\times n]$: $O(n^3)$.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent The dimensions of the principal vectors are:
+\begin{itemize}
+    \item Training observations $\mathbf X$: $n$;
+    \item Test points $\mathbf{X}^* : m$
+    \item Inducing points $\mathbf{u} : l$
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Because the methods involve similar operations, we analyze DTC in detail.
+
+\subsection{Complexity of DTC}
+
+\noindent Recall the DTC parameters:
+
+\begin{equation*}
+\begin{aligned}
+&\mathbf{Q}_{a,b} = K_{a,\mathbf{u}} K_{\mathbf{u},\mathbf{u}}^{-1} K_{\mathbf{u},b} \\
+&\mathbf{\Sigma} = \left(\sigma^{-2}K_{\mathbf{u},\mathbf{X}}K_{\mathbf{X},\mathbf{u}} + K_{\mathbf{u},\mathbf{u}}\right)^{-1} \\
+&\mu^{*} = \sigma^{-2}K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\mathbf{Y} \\
+&\Sigma^{*} = K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*} \\
+&\mathcal{F}(\bm{\theta}, \mathbf{u}) = -\frac{1}{2}\mathbf{Y}^{\top}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right)^{-1}\mathbf{Y} - \frac{1}{2}\log\left\lvert \mathbf{Q}_{\mathbf{X},\mathbf{X}} + \sigma^2 \mathbf{I} \right\rvert - \frac{n}{2}\log(2\pi)
+\end{aligned}
+\end{equation*}
+
+\noindent Matrix products must be ordered carefully to minimize cost.
+
+\vspace{0.2cm}
+
+\noindent \underline{For $\mathbf Q_{a,a}$:}
+
+\vspace{0.2cm}
+
+\noindent Naively forming this full matrix costs $O(a^2l)$. For products that avoid explicitly materializing it, the low-rank structure gives operations of order $O(al^2)$; $\mathbf Q$ is a rank-$l$ Nystr\"om-type approximation to $K$.
+\cite{complex-nystrom-Q} \cite{Nystrom-sparse}.
+
+\begin{center}
+    \textbf{Cost: $O(al^2)$ for the structured calculation.}
+\end{center}
+
+\noindent \underline{For $\mathbf\Sigma$:}
+
+\vspace{0.2cm}
+
+\noindent Forming $K_{\mathbf u,\mathbf X}K_{\mathbf X,\mathbf u}$ costs $O(nl^2)$, adding the $l\times l$ matrix costs $O(l^2)$, and factorizing the result costs $O(l^3)$. For $n\gg l$, the leading term is:
+
+\begin{center}
+    \textbf{Cost: $O(nl^2)$}
+\end{center}
+
+\noindent \underline{For $\mu^*$:}
+
+\vspace{0.2cm}
+
+\noindent Multiply from right to left to keep intermediate objects as vectors. First, $K_{\mathbf u,\mathbf X}\mathbf Y$ costs $O(nl)$.
+
+\vspace{0.2cm}
+
+\noindent Left-multiplication by $\mathbf\Sigma$ then costs $O(l^2)$.
+
+\vspace{0.2cm}
+
+\noindent Finally, multiplication by $K_{\mathbf X^*,\mathbf u}$ costs $O(ml)$.
+
+\vspace{0.2cm}
+
+\noindent Including the calculation of $\mathbf\Sigma$, the leading cost is $O(nl^2)$ in the regime considered.
+
+\begin{center}
+    \textbf{Cost: $O(nl^2)$}
+\end{center}
+
+\underline{For $\Sigma^*$:}
+
+\noindent The product $\mathbf\Sigma K_{\mathbf u,\mathbf X^*}$ costs $O(ml^2)$.
+
+\vspace{0.2cm}
+
+\noindent Multiplying that result by $K_{\mathbf X^*,\mathbf u}$ costs $O(m^2l)$ if the full predictive covariance is formed.
+
+\vspace{0.2cm}
+
+\noindent The full $\mathbf Q_{\mathbf X^*,\mathbf X^*}$ matrix costs $O(m^2l)$ to materialize. Adding dense $m\times m$ matrices costs $O(m^2)$.
+
+\vspace{0.2cm}
+
+\noindent The calculation of $\mathbf\Sigma$ also costs $O(nl^2)$. Thus, forming the full covariance costs $O(nl^2+ml^2+m^2l)$; computing only marginal variances is cheaper.
+
+\begin{center}
+    \textbf{Full-covariance cost: $O(nl^2+ml^2+m^2l)$.}
+\end{center}
+
+\noindent \underline{For optimizing $\mathcal F(\bm\theta,\mathbf u)$:}
+
+\vspace{0.2cm}
+
+
+\noindent We must evaluate the log likelihood and its gradient repeatedly. Begin with the likelihood evaluation.
+
+\vspace{0.2cm}
+
+\noindent Apply the Woodbury identity to its first term:
+
+\begin{equation*}
+    (\mathbf{Q}_{\mathbf{X}, \mathbf{X}} + \sigma^2 \mathbf{I})^{-1} = (K_{\mathbf{X}, \mathbf{u}} K_{\mathbf{u}, \mathbf{u}}^{-1} K_{\mathbf{u}, \mathbf{X}} + \sigma^2 \mathbf{I})^{-1} = \frac{1}{\sigma^2} \mathbf{I} - \frac{1}{\sigma^4} K_{\mathbf{X}, \mathbf{u}} \left(K_{\mathbf{u}, \mathbf{u}} + \frac{1}{\sigma^2} K_{\mathbf{u}, \mathbf{X}} K_{\mathbf{X}, \mathbf{u}}\right)^{-1} K_{\mathbf{u}, \mathbf{X}}
+\end{equation*}
+
+The first term can therefore be rewritten as:
+
+\begin{equation}
+    -\frac{1}{2} \mathbf{Y}^{\top} \left(\mathbf{Q}_{\mathbf{X}, \mathbf{X}} + \sigma^2 \mathbf{I}\right)^{-1} \mathbf{Y} = -\frac{1}{2 \sigma^2} \left( \mathbf{Y}^{\top} \mathbf{Y} - \frac{1}{\sigma^2} \mathbf{Y}^{\top} K_{\mathbf{u}, \mathbf{X}} \left(K_{\mathbf{u}, \mathbf{u}} + \frac{1}{\sigma^2} K_{\mathbf{u}, \mathbf{X}} K_{\mathbf{X}, \mathbf{u}}\right)^{-1} K_{\mathbf{u}, \mathbf{X}} \mathbf{Y} \right)
+\end{equation}
+
+\noindent The inversion is now of an $l\times l$ matrix rather than an $n\times n$ matrix. We still need to count the other terms.
+
+\vspace{0.2cm}
+
+\noindent Forming $K_{\mathbf u,\mathbf X}K_{\mathbf X,\mathbf u}$ costs $O(nl^2)$, adding an $l\times l$ matrix costs $O(l^2)$, and factorizing the result costs $O(l^3)$.
+
+\vspace{0.2cm}
+
+\noindent Matrix-vector products, evaluated from right to left, cost $O(ln)$, $O(l^2)$, and $O(ln)$. The remaining vector inner products cost $O(n)$ and scalar arithmetic costs $O(1)$.
+
+\vspace{0.2cm}
+
+\noindent Consequently, the first term can be evaluated in $O(nl^2)$ for $n\gg l$.
+
+\vspace{0.2cm}
+
+\noindent For the second term, use the Weinstein--Aronszajn determinant identity and the definition of $\mathbf Q_{\mathbf X,\mathbf X}$:
+
+\begin{equation*}
+    \left\lvert \mathbf{Q}_{\mathbf{X}, \mathbf{X}} + \sigma^2 \mathbf{I} \right\lvert = \left\lvert \mathbf{I} + \frac{1}{\sigma^2} K_{\mathbf{X}, \mathbf{u}} K_{\mathbf{u}, \mathbf{u}}^{-1} K_{\mathbf{u}, \mathbf{X}} \right\lvert = \left\lvert \mathbf{I} + \frac{1}{\sigma^2} K_{\mathbf{u}, \mathbf{X}} K_{\mathbf{X}, \mathbf{u}} K_{\mathbf{u}, \mathbf{u}}^{-1} \right\lvert
+\end{equation*}
+
+\noindent This reduces an $n$-dimensional determinant to an $l$-dimensional one, subject to forming the inner matrix.
+
+\vspace{0.2cm}
+
+\noindent The product $K_{\mathbf u,\mathbf X}K_{\mathbf X,\mathbf u}$ costs $O(nl^2)$; factorizing the $l\times l$ matrices costs $O(l^3)$, as do their products and determinant. The matrix sum costs $O(l^2)$.
+
+\vspace{0.2cm}
+
+\noindent The second term therefore costs $O(nl^2+l^3)$, or $O(nl^2)$ when $n\gg l$.
+
+\vspace{0.2cm}
+
+\noindent The final term $\frac n2\log(2\pi)$ costs $O(1)$, as does summing the scalar terms.
+
+\vspace{0.2cm}
+
+\noindent Hence $\mathcal F(\bm\theta,\mathbf u)$ costs $O(nl^2+l^3)$, typically written $O(nl^2)$ when $n\gg l$.
+
+\vspace{0.2cm}
+
+\noindent Each partial derivative can also be evaluated with comparable work \cite{GP-induc-DTC-csatol}. If all inducing coordinates are optimized, computing a full gradient may be more expensive. Later experiments compare optimizers and assess when optimizing inducing locations is worthwhile.
+
+\begin{center}
+    \textbf{Objective evaluation: $O(nl^2)$ when $n\gg l$.}
+\end{center}
+
+\section{Choosing and Optimizing Inducing Points}
+
+The inducing locations above were specified without assuming that they belong to the training dataset. They are input coordinates, not observations with target values. Since they are crucial model parameters, both their number and positions must be chosen carefully.
+
+\vspace{0.2cm}
+
+\noindent We ask how many inducing points to use and where to place them \cite{GP-problems-VFE}.
+
+\vspace{0.2cm}
+
+\noindent \underline{How Many Inducing Points?}
+
+\vspace{0.2cm}
+
+\noindent This matters because the leading computational cost is quadratic in the number of inducing points, while the useful number depends on the dataset.
+
+\vspace{0.2cm}
+
+\noindent An intuitive strategy increases the count gradually while monitoring log likelihood or ELBO. Small gains may suggest saturation, but this is unreliable if locations are poorly chosen or if a larger increase is needed to escape a plateau.
+
+\vspace{0.2cm}
+
+\noindent A greedy search for the optimal count is itself computationally expensive, defeating part of the purpose of the approximation.
+
+\vspace{0.2cm}
+
+\noindent Also, if each inducing location is optimized, too many locations may obstruct convergence.
+
+\vspace{0.2cm}
+
+\noindent Although theoretical guidance exists \cite{GP-induc-VFE-turner-cours}, no universal choice works for arbitrary datasets. The count must be assessed case by case.
+
+\vspace{0.2cm}
+
+\noindent \underline{How Should Inducing Points Be Chosen?}
+
+\vspace{0.2cm}
+
+
+\noindent There are two possibilities:
+\begin{itemize}
+    \item Fix the inducing points at their initialized positions;
+    \item Optimize inducing-point locations
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Fixing locations limits optimization cost and avoids some convergence problems. Kernel parameters remain the only optimized hyperparameters. Good initial locations then become especially important.
+
+\vspace{0.2cm}
+
+\noindent Possible initialization strategies include:
+\begin{itemize}
+    \item Uniform random sampling over the input domain;
+    \item Randomly selecting training inputs;
+    \item Applying $k$-means clustering to the inputs;
+    \item Using a uniform grid over the input space.
+    \item Choose inducing locations arbitrarily \cite{COURS-induc-Andy} 
+    \item etc $\dots$
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent If inducing locations are optimized as part of the ELBO or likelihood, the same strategies provide initial values. The objective may have local maxima; some locations can also be fixed while others remain free.
+
+\vspace{0.2cm}
+
+\noindent For non-variational DTC and FITC, gradient-based methods such as truncated Newton and BFGS can be used \cite{GP-induc-FITC-Snelson}; other approximation schemes may be more efficient \cite{GP-induc-DTC-seeger}. Variational methods such as VFE can also exploit expectation-maximization-like optimization. Further approaches are described in \cite{GP-induc-DTC-VFE-Cao,GP-induc-choix-position-Uhr,GP-induc-VFE-turner-cours,sparse-GP-camano,choix-inducing}.
+
+\vspace{0.2cm}
+
+\noindent Later we show that different optimization algorithms can yield different results on the same data; FITC and VFE can behave quite differently \cite{logvrai-DTC-VFE-FITC-bauer}.
+
+\section{Summary of the Methods}
+
+\noindent The following table collects the main formulas for each method.
+
+\begin{itemize}
+    \item $\mu^*$ is the process mean;
+    \item $\Sigma^*$ is the process covariance;
+    \item $\mathcal F$ is the objective to optimize.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent \underline{Exact $O(n^3)$ :}
+
+\begin{equation*}
+\begin{aligned}
+&\mu^{*} = K_{\mathbf{X}^{*}, \mathbf{X}}\left(K_{\mathbf{X}, \mathbf{X}} + \sigma^{2} \mathbf{I}\right)^{-1} \mathbf{Y} 
+\\
+&\Sigma^{*} = K_{\mathbf{X}^{*}, \mathbf{X}^{*}} + \sigma^{2} \mathbf{I} - K_{\mathbf{X}^{*}, \mathbf{X}}\left(K_{\mathbf{X}, \mathbf{X}} + \sigma^{2} \mathbf{I}\right)^{-1} K_{\mathbf{X}, \mathbf{X}^{*}}
+\\
+&\mathcal{F}(\bm{\theta}) = -\frac{1}{2}\mathbf{Y}^{\top}\left(K_{\mathbf{X}, \mathbf{X}} + \sigma^2 \bm{I}\right)^{-1}\mathbf{Y}
+\quad - \frac{1}{2}\log \left| K_{\mathbf{X}, \mathbf{X}} + \sigma^2 \bm{I} \right| - \frac{n}{2}\log(2\pi)
+\end{aligned}
+\end{equation*}
+
+\noindent \underline{DTC $O(nl^2)$ :}
+
+\begin{equation*}
+\begin{aligned}
+&\mu^{*}=\sigma^{-2}K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\mathbf{Y} 
+\\
+&\Sigma^{*} =K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*}
+\\
+&\mathcal{F}(\bm{\theta}, \mathbf{u}) = -\frac{1}{2}\mathbf{Y}^{\top}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right)^{-1}\mathbf{Y} - \frac{1}{2}\log\left\lvert\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right\lvert - \frac{n}{2}\log(2\pi)
+\end{aligned}
+\end{equation*}
+
+\noindent \underline{FITC $O(nl^2)$ :}
+
+\begin{equation*}
+\begin{aligned}
+&\mu^{*}=K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\Lambda^{-1}\mathbf{Y} 
+\\
+&\Sigma^{*} =K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*}
+\\
+& \mathcal{F}(\bm{\theta}, \mathbf{u}) = -\frac{1}{2}\mathbf{Y}^{\top}\left[\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\mathbf{\Lambda}\right]^{-1}\mathbf{Y} - \frac{1}{2}\log\left\lvert\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\mathbf{\Lambda}\right\lvert- \frac{n}{2}\log(2\pi)
+\end{aligned}
+\end{equation*}
+
+\newpage
+
+\noindent \underline{VFE $O(nl^2)$ :}
+
+\begin{equation*}
+\begin{aligned}
+&\mu^{*}=\sigma^{-2}K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}}\mathbf{Y}&
+\\
+&\Sigma^{*}  =K_{\mathbf{X}^*,\mathbf{X}^*} - \mathbf{Q}_{\mathbf{X}^*,\mathbf{X}^*} + K_{\mathbf{X}^*,\mathbf{u}}\mathbf{\Sigma}K_{\mathbf{u},\mathbf{X}^*}
+\\
+&\mathcal{F}(\bm{\theta}, \mathbf{u}) = - \frac{1}{2}\mathbf{Y}^{\top}\left(\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right)^{-1}\mathbf{Y}- \frac{1}{2}\log\left\lvert\mathbf{Q}_{\mathbf{X},\mathbf{X}}+\sigma^2\mathbf{I}\right\lvert - \frac{1}{2\sigma^2}\text{tr}\left(K_{\mathbf{X},\mathbf{X}}-\mathbf{Q}_{\mathbf{X},\mathbf{X}}\right)- \frac{n}{2}\log(2\pi)
+\end{aligned}
+\end{equation*}
+
+\section{Conclusion}
+
+This chapter presented several inducing-point methods. They differ in their assumptions, but all aim to lower computational cost.
+
+\vspace{0.2cm}
+
+\noindent Time complexity depends on the $n$ training points, $m$ prediction points, and $l$ inducing points. When $m$ is fixed, the dominant training cost of the sparse approach is $O(nl^2)$ rather than $O(n^3)$. Memory can also be reduced to $O(nl)$ for suitable implementations \cite{sparse-GP-logvrai-Cunningham}.
+
+\begin{center}
+    \textbf{Inducing-point methods reduce the dominant training cost from $O(n^3)$ to $O(nl^2)$ when $l\ll n$.}
+\end{center}

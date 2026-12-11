@@ -1,0 +1,895 @@
+\chapter{Experimental Results}
+\label{ch:Resultats}
+
+\section{Libraries and Datasets}
+\label{sec:DATASETS}
+
+After developing the theory of exact and scalable GPs, we present the Python libraries and datasets used to compare the implementations.
+
+\vspace{0.2cm}
+
+\noindent All accompanying Python programs were run on my personal 2022 MacBook Air M2 with 8 GB of RAM under macOS Sonoma 14.5.
+
+\subsection{GPy}
+
+\code{GPy} is an open-source Python library for Gaussian process regression, classification, interpolation, and sparse approximations. Created in 2012, it was developed mainly by the University of Sheffield's Machine Learning Group \cite{GPy}.
+
+\vspace{0.2cm}
+
+\noindent We consulted its documentation to understand the implementations and underlying theory. Source code is available at \url{https://github.com/SheffieldML/GPy}. At the time of this project, major updates had been limited since 2019.
+
+\vspace{0.2cm}
+
+\noindent \code{GPy} relies on \code{numpy} for numerical calculations and \code{paramz} for model parameter optimization.
+
+\vspace{0.2cm}
+
+\noindent The principal functions used in this project are:
+
+\begin{itemize}
+    \item Initialize a Gaussian kernel : \code{GPy.kern.RBF}
+    \item Exact GP regression: \code{GPy.models.GPRegression}
+    \item DTC or FITC sparse regression: \code{GPy.models.SparseGPRegression}
+    \item VFE approximation: \code{GPy.core.SVGP}
+\end{itemize}
+\vspace{0.2cm}
+
+\noindent Models are optimized with \code{.optimize}, which uses \code{paramz} and \code{scipy} and supports optimizers including \textit{tnc}, \textit{bfgs}, \textit{lbfgsb}, and \textit{scg}. We compare these later.
+
+\vspace{0.2cm}
+
+\noindent Predictions are produced with the model's \code{.predict} method.
+
+\subsection{GPflow}
+
+\code{GPflow} is another Python GP library, released in 2017 \cite{GPflow-ref,GPflow-ref-bis}. Developed by researchers including James Hensman and Alexander G. de G. Matthews, it is built on \code{TensorFlow} and offers a broad collection of GP tools. Its source code is at \url{https://github.com/GPflow/GPflow}.
+
+\vspace{0.2cm}
+
+\noindent The main \code{GPflow} functions used here are:
+
+\begin{itemize}
+    \item Initialize a Gaussian kernel : \code{gpflow.kernels.SquaredExponential}
+    \item Exact GP regression: \code{gpflow.models.GPR}
+    \item FITC approximation: \code{gpflow.models.GPRFITC}
+    \item VFE approximation: \code{gpflow.models.SGPR}
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent \code{GPflow} also uses \code{scipy} for optimization.\par
+\noindent The optimizer uses \code{gpflow.optimizers.Scipy()} with \code{.minimize}.
+
+\vspace{0.2cm}
+
+\noindent Predictions are obtained with the model's \code{.predict\_f} method.
+
+\subsection{Datasets}
+
+\noindent The following datasets were used to assess performance:
+
+\vspace{0.2cm}
+
+\begin{center}
+    \begin{tabular}{|c|c|c|c|}
+    \hline
+    Dataset & Number of points & Dimension & Description \\ \hline
+    Snelson \cite{GP-induc-FITC-Snelson} & $200$ & $2$ & Visualization dataset \\ \hline
+    Sarcos \cite{Sarcos} & $44\,485$ & $22$ & Robotic-arm measurements \\ \hline
+    Diamonds \cite{Diamonds} & $53\,941$ & $10$ & Diamond prices and attributes \\ \hline
+    Borehole \cite{Borehole} & $100\,000$ & $9$ & Borehole function values \\ \hline
+\end{tabular}
+\end{center}
+
+\noindent For brevity, inducing points are abbreviated as IPs below.
+\newpage
+
+\section{Visualizing Inducing-Point Methods}
+\label{sec:IMAGES_POINTS_INDUITS}
+
+We use the two-dimensional \textit{Snelson} dataset to illustrate the benefits of inducing points and the effect of optimizing their locations.
+
+\vspace{0.2cm}
+
+\noindent This low-dimensional example gives interpretable plots. Higher-dimensional datasets are considered afterward.
+
+\vspace{0.2cm}
+
+\noindent The purpose here is to visualize the effect of different settings, rather than compare algorithms systematically. All plots were produced with \code{GPy}, FITC, and \code{Plotly}.
+
+\vspace{0.2cm}
+
+\noindent First consider the dataset (Figure \ref{fig:snelson}):
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{COURBES_PYTHON_C4_IMAGES_POINTS_INDUITS/SNELSON.png}
+    \caption{Visualization of the Snelson dataset}
+    \label{fig:snelson}
+\end{figure}
+
+\noindent It consists of 200 observations of a noisy oscillating signal. We first fit an exact GP (Figure \ref{fig:GP-exact}):
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{COURBES_PYTHON_C4_IMAGES_POINTS_INDUITS/GP_EXACT.png}
+    \caption{Predictions from the exact Gaussian process}
+    \label{fig:GP-exact}
+\end{figure}
+
+\noindent The exact predictions behave as expected: uncertainty bands cover the observations, and the estimated mean runs approximately through their center.
+
+\newpage
+
+\noindent Next use five uniformly spaced inducing points, with their locations fixed (Figure \ref{fig:INDUC_POS_NON_OPT}).
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{COURBES_PYTHON_C4_IMAGES_POINTS_INDUITS/INDUC_POS_NON_OPT.png}
+    \caption{Predictions with five inducing points before location optimization}
+    \label{fig:INDUC_POS_NON_OPT}
+\end{figure}
+
+\noindent The fit is unsatisfactory: the predicted mean misses the trend and the uncertainty bands are wide.
+
+\vspace{0.2cm}
+
+\noindent We then optimize the locations of those five inducing points (Figure \ref{fig:INDUC_POS_OPT}).
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{COURBES_PYTHON_C4_IMAGES_POINTS_INDUITS/INDUC_POS_OPT.png}
+    \caption{Predictions with five optimized inducing points}
+    \label{fig:INDUC_POS_OPT}
+\end{figure}
+
+\noindent The predicted mean now follows the overall trend, though uncertainty remains fairly large. Optimization moves the inducing points from their initial positions. More inducing points may improve the fit.
+
+\vspace{0.2cm}
+
+\noindent We repeat the experiment with ten optimized inducing points (Figure \ref{fig:INDUC_POS_OPT_10}).
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{COURBES_PYTHON_C4_IMAGES_POINTS_INDUITS/INDUC_POS_OPT_10.png}
+    \caption{Predictions with ten optimized inducing points}
+    \label{fig:INDUC_POS_OPT_10}
+\end{figure}
+
+\noindent The result closely approaches the exact GP prediction. The optimized points are spread fairly evenly; only ten inducing points are needed for a satisfactory fit to 200 observations.
+
+\vspace{0.2cm}
+
+\noindent We now assess the efficiency of these methods on larger datasets.
+
+\newpage
+
+\section{Results and Analysis}
+
+This section compares how model settings affect predictive error and runtime. We also compare the FITC and VFE implementations in \code{GPy} and \code{GPflow}.
+
+\subsection{Differences Between FITC and VFE}
+\label{sec:FITC_VFE}
+
+
+We first apply both methods to a one-dimensional signal in \code{GPflow}, highlighting a limitation of FITC.
+
+\vspace{0.2cm}
+
+\noindent The signal to be reconstructed is:
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{COURBES_PYTHON_C4_FITC_VFE/COMPARAISON_DATATRAIN.png}
+    \caption{Input dataset}
+    \label{fig:VFE_FITC_DATATRAIN}
+\end{figure}
+
+\noindent Figure \ref{fig:VFE_FITC_DATATRAIN} shows a sum of sinusoids with Gaussian noise. The exact GP provides a benchmark (Figure \ref{fig:VFE_FITC_EXACT}):
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{COURBES_PYTHON_C4_FITC_VFE/COMPARAISON_EXACT.png}
+    \caption{Exact GP prediction}
+    \label{fig:VFE_FITC_EXACT}
+\end{figure}
+
+\noindent The exact prediction tracks the signal well. Figures \ref{fig:VFE_FITC_FITC} and \ref{fig:VFE_FITC_VFE} show the corresponding FITC and VFE results.
+
+\newpage
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{COURBES_PYTHON_C4_FITC_VFE/COMPARAISON_FITC.png}
+    \caption{Approximate GP prediction with FITC}
+    \label{fig:VFE_FITC_FITC}
+\end{figure}
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{COURBES_PYTHON_C4_FITC_VFE/COMPARAISON_VFE.png}
+    \caption{Approximate GP prediction with VFE}
+    \label{fig:VFE_FITC_VFE}
+\end{figure}
+
+\noindent Both methods use 30 inducing points initialized uniformly along the horizontal axis. After FITC optimization, some points lie outside the data range and contribute little; others overlap, increasing computational cost without much benefit.
+
+\vspace{0.2cm}
+
+\noindent With VFE, optimized inducing points are distributed more evenly, covering the observations and improving predictions.
+
+\vspace{0.2cm}
+
+\noindent VFE also gives lower RMSE and shorter runtime in this experiment, as shown below:
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3.5cm}|m{3.5cm}|m{3.5cm}|}
+        \hline
+        \textbf{Method} & \textbf{RMSE} & \textbf{Runtime (s)} \\ \hline
+        GP Exact & \cellcolor{green!30} $0.1968$ & \cellcolor{red!30} $0.4737$ \\ \hline
+        GP FITC & \cellcolor{red!30} $0.2208$ & $0.4704$ \\ \hline
+        GP VFE & $0.1976$ & \cellcolor{green!30} $0.3409$ \\ \hline
+    \end{tabular}
+    \caption{FITC and VFE comparison}
+    \label{tab:recap-resultats-FITC-VFE}
+\end{table}
+
+\noindent The experiment illustrates FITC's sensitivity to the number and location of inducing points. Later sections explore this further.
+
+\newpage
+
+\subsection{Accuracy and Runtime Across Methods}
+\label{sec:TEMPS_RMSE_COMP_FITC_VFE}
+
+
+We compare FITC and VFE in \code{GPy} and \code{GPflow} on larger datasets. The experimental settings are held fixed to compare prediction error and runtime:
+\begin{itemize}
+    \item \textbf{Training observations:} 1,000;
+    \item \textbf{Test observations :} 200
+    \item \textbf{Inducing points :} 100
+    \item \textbf{Inducing-point initialization:} $k$-means.
+    \item \textbf{Optimization algorithm :} L-BFGS-B
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent \underline{Without inducing-point location optimization}
+
+\vspace{0.2cm}
+
+\noindent In the first experiment, inducing-point locations are fixed. We compare FITC and VFE under this setting.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_SARCOS_1000_FALSE.png}
+    \caption{Predictions on \textit{Sarcos} with fixed inducing points}
+    \label{fig:PRECISION_TEMPS_SARCOS_1000_FALSE}
+\end{figure}
+
+\vspace{-0.6cm}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_DIAMONDS_1000_FALSE.png}
+    \caption{Predictions on \textit{Diamonds} with fixed inducing points}
+    \label{fig:PRECISION_TEMPS_DIAMONDS_1000_FALSE}
+\end{figure}
+
+\vspace{-0.6cm}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_BOREHOLE_1000_FALSE.png}
+    \caption{Predictions on \textit{Borehole} with fixed inducing points}
+    \label{fig:PRECISION_TEMPS_BOREHOLE_1000_FALSE}
+\end{figure}
+
+\newpage
+
+\noindent The resulting runtime and RMSE are summarized in tables:
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        GPy Exact & \cellcolor{green!30} $4.6634$ & \cellcolor{green!30} $883.479$ & \cellcolor{green!30} $0.5773$ \\ \hline
+        GPFlow Exact & \cellcolor{green!30} $4.6634$ & \cellcolor{green!30} $883.479$ & \cellcolor{green!30} $0.5773$ \\ \hline
+        GPy FITC & $4.8111$ & $948.6563$ & \cellcolor{red!30} $1.3163$ \\ \hline
+        GPFlow FITC & \cellcolor{red!30} $5.0512$ & \cellcolor{red!30} $1\,003.2076$ & $1.2956$ \\ \hline
+        GPy VFE & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow VFE & $4.8108$ & $892.6764$ & $1.3096$ \\ \hline
+    \end{tabular}
+    \caption{RMSE by model and dataset without location optimization}
+    \label{tab:PRECISION_FITC_VFE_GPY_GPFLOW_FALSE}
+\end{table}
+
+\vspace{-0.3cm}
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole}\\ \hline
+        GPy Exact & $2.2323$ &  $2.0367$ &  $3.1841$ \\ \hline
+        GPFlow Exact & $1.8550$ & $2.2508$ & $3.8247$ \\ \hline
+        GPy FITC & \cellcolor{red!30} $60.1610$ & \cellcolor{red!30} $42.8196$ & \cellcolor{red!30} $66.8156$ \\ \hline
+        GPFlow FITC & \cellcolor{green!30} $0.4637$ & $0.4050$ & $0.4869$ \\ \hline
+        GPy VFE & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow VFE & $0.4957$ & \cellcolor{green!30} $0.3724$ & \cellcolor{green!30} $0.4450$ \\ \hline
+    \end{tabular}
+    \caption{Runtime by model and dataset without location optimization}
+    \label{tab:TEMPS_FITC_VFE_GPY_GPFLOW_FALSE}
+\end{table}
+\noindent There are no results for VFE in \code{GPy}: in this experiment its implementation did not converge satisfactorily with 1,000 observations, though it worked with 100.
+
+\vspace{0.2cm}
+
+\noindent The plots place true outcomes on the horizontal axis and GP predictions on the vertical axis. Good predictions therefore lie near the diagonal.
+
+\vspace{0.2cm}
+
+\noindent Visually:
+\begin{itemize}
+    \item For \textit{Sarcos}, predictions are good in $[-10,40]$, where many outcomes lie, and worsen toward the extremes. All implementations appear reasonably accurate.
+    \item For \textit{Diamonds}, predictions are best below 2,000, where training observations are concentrated. Larger outcomes are harder, and the methods make broadly similar errors.
+    \item For \textit{Borehole}, predictions are good throughout the range, partly because observations are noiseless evaluations of a known function.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent The exact GP results are almost identical across libraries, aside from rounding differences, as expected.
+
+\vspace{0.2cm}
+
+\noindent More surprisingly, FITC RMSE differs between libraries despite matching inputs. \code{GPy}'s FITC is more accurate here, but substantially slower.
+
+\vspace{0.2cm}
+
+\noindent \code{GPflow}'s VFE offers the best apparent compromise in these tests: relatively fast, with error comparable to other sparse methods.
+
+\newpage
+
+\noindent \underline{With inducing-point location optimization}
+
+\vspace{0.2cm}
+
+\noindent We repeat the experiments while optimizing inducing-point locations.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_SARCOS_1000_TRUE.png}
+    \caption{Predictions on Sarcos with optimized inducing points}
+    \label{fig:PRECISION_TEMPS_SARCOS_1000_TRUE}
+\end{figure}
+
+\vspace{-0.6cm}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_DIAMONDS_1000_TRUE.png}
+    \caption{Predictions on Diamonds with optimized inducing points}
+    \label{fig:PRECISION_TEMPS_DIAMONDS_1000_TRUE}
+\end{figure}
+
+\vspace{-0.6cm}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\textwidth]{COURBES_PYTHON_C4_TEMPS_RMSE_COMP_FITC_VFE/PRECISION_TEMPS_BOREHOLE_1000_TRUE.png}
+    \caption{Predictions on Borehole with optimized inducing points}
+    \label{fig:PRECISION_TEMPS_BOREHOLE_1000_TRUE}
+\end{figure}
+
+\newpage
+
+\noindent The runtime and RMSE are summarized below:
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        GPy Exact & \cellcolor{green!30} $4.0978$ & \cellcolor{green!30} $730.625$ & \cellcolor{green!30} $0.5436$ \\ \hline
+        GPFlow Exact & \cellcolor{green!30} $4.0978$ & \cellcolor{green!30} $730.625$ & \cellcolor{green!30} $0.5436$ \\ \hline
+        GPy FITC & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow FITC & $4.1473$ & \cellcolor{red!30} $744.0915$ & \cellcolor{red!30} $0.6052$ \\ \hline
+        GPy VFE & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow VFE & \cellcolor{red!30} $4.1639$ &  $737.8339$ & $0.5843$ \\ \hline
+    \end{tabular}
+    \caption{RMSE by model and dataset with location optimization}
+    \label{tab:RMSE_FITC_VFE_GPY_GPFLOW_TRUE}
+\end{table}
+
+\vspace{-0.3cm}
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        GPy Exact & \cellcolor{green!30} $1.6350$ & \cellcolor{green!30} $1.8629$ & \cellcolor{green!30} $3.1368$ \\ \hline
+        GPFlow Exact & $1.7705$ & $1.9235$ & $3.8434$ \\ \hline
+        GPy FITC & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow FITC & \cellcolor{red!30} $80.6593$ & \cellcolor{red!30} $78.9189$ & \cellcolor{red!30} $25.5003$ \\ \hline
+        GPy VFE & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        GPFlow VFE & $29.5560$ &  $29.2424$ &  $7.4189$ \\ \hline
+    \end{tabular}
+    \caption{Runtime by model and dataset with location optimization}
+    \label{tab:TEMPS_FITC_VFE_GPY_GPFLOW_TRUE}
+\end{table}
+\noindent We also encounter difficulties with \code{GPy}'s FITC after optimizing inducing locations: it no longer converges to a satisfactory solution.
+
+\vspace{0.2cm}
+
+\noindent The plots resemble the fixed-location results, except that the GP appears to underestimate outcomes for \textit{Diamonds}.
+
+\vspace{0.2cm}
+
+\noindent The exact models again agree. FITC is less accurate than VFE on two of the three datasets in this experiment.
+
+\vspace{0.2cm}
+
+\noindent Optimizing inducing locations greatly increases runtime for all sparse methods. VFE remains considerably faster than FITC here.
+
+\vspace{0.2cm}
+
+\noindent \underline{Conclusion : }
+
+\vspace{0.2cm}
+
+\noindent Overall, neither sparse implementation in \code{GPy} offers a compelling accuracy--runtime balance in these tests. \code{GPflow}'s VFE performs best.
+
+\vspace{0.2cm}
+
+\noindent We therefore focus on this implementation and vary its settings to balance accuracy and computation time.
+
+\newpage
+
+\subsection{Effect of the Optimization Algorithm}
+\label{sec:METHOD_OPT}
+
+To fit hyperparameters, both \code{GPy} and \code{GPflow} use \code{scipy} minimization algorithms. Several choices are available:
+
+\vspace{0.2cm}
+
+\begin{itemize}
+    \item BFGS: Broyden--Fletcher--Goldfarb--Shanno method;
+    \item L-BFGS-B : Limited Memory BFGS 
+    \item TNC : Truncated Newton Constrained 
+    \item SCG : Scaled Conjugate Gradients 
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Both libraries default to L-BFGS-B. Other methods are generally slower in our experiments, except TNC, which can work well with many parameters. We therefore compare TNC and L-BFGS-B.
+
+\vspace{0.2cm}
+
+\noindent Tests use each of our three datasets, with 1,000 training observations and 100 inducing points:
+
+\vspace{-0.5cm}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.65\textwidth]{COURBES_PYTHON_C4_METHOD_OPT/COMP_OPTI_SARCOS_1000.png}
+    \caption{Approximate GP predictions on Sarcos}
+    \label{fig:COMP_OPTI_SARCOS_1000}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.65\textwidth]{COURBES_PYTHON_C4_METHOD_OPT/COMP_OPTI_DIAMONDS_1000.png}
+    \caption{Approximate GP predictions on Diamonds}
+    \label{fig:COMP_OPTI_DIAMONDS_1000}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.65\textwidth]{COURBES_PYTHON_C4_METHOD_OPT/COMP_OPTI_BOREHOLE_1000.png}
+    \caption{Approximate GP predictions on Borehole}
+    \label{fig:COMP_OPTI_BOREHOLE_1000}
+\end{figure}
+
+\newpage
+
+\noindent In the plots, the two sets of predictions overlap: L-BFGS-B and TNC converge to the same result, with the same RMSE.
+
+\vspace{0.2cm}
+
+\noindent The exact GP is unexpectedly faster here than VFE when inducing locations are optimized; fitting so many variables is costly. Across all three datasets, L-BFGS-B is faster than TNC. We therefore retain L-BFGS-B below.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{3cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        Exact & \cellcolor{green!30} $2.1945$ & \cellcolor{green!30} $1.7299$ & \cellcolor{green!30} $3.8469$ \\ \hline
+        L-BFGS-B & $14.2731$ & $27.5103$ & $6.076$ \\ \hline
+        TNC & \cellcolor{red!30} $87.0966$ & \cellcolor{red!30} $38.8252$ & \cellcolor{red!30} $18.5834$ \\ \hline
+        BFGS & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+        SCG & \multicolumn{3}{|c|}{\cellcolor{black!30} Did not converge} \\ \hline
+    \end{tabular}
+    
+    \caption{Summary of computation times}
+    \label{tab:recap-resultats-optimizer}
+\end{table}
+
+\noindent L-BFGS-B performs best among the tested optimizers, yet optimizing inducing locations remains slow. Next we seek a good initialization that might avoid this additional optimization.
+
+\begin{center}
+    \textbf{L-BFGS-B was the more efficient optimizer in these experiments.}
+\end{center}
+
+\newpage
+
+\subsection{Effect of Initialization on Inducing-Point Optimization}
+\label{sec:INITIALISATION_ET_OPTIMISATION}
+
+After comparing optimization algorithms, we examine how to initialize inducing locations effectively.
+
+\vspace{0.2cm}
+
+\noindent First, what do \code{GPy} and \code{GPflow} do when only the number of inducing points is specified?
+
+\begin{itemize}
+    \item \code{GPy} samples inducing points from the training set at random.
+    \item \code{GPFlow} requires inducing-point locations. 
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent We compare several initialization approaches. Here a hyperrectangle is the higher-dimensional analogue of a rectangle:
+
+\begin{itemize}
+    \item Randomly sample training inputs;
+    \item Apply $k$-means to training inputs;
+    \item Sample uniformly at random within the training data's bounding hyperrectangle;
+    \item Place points on a regular grid in that hyperrectangle.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent Some initialization schemes perform very poorly or fail to converge, particularly when locations fall far from the training observations. For example, data concentrated along a diagonal of a rectangle are poorly represented by points near empty corners. Such locations can obstruct optimization and degrade prediction.
+
+\vspace{0.2cm}
+
+\noindent The promising methods are compared more carefully. For $n$ observations in $d$ dimensions and $m$ clusters, a basic $k$-means iteration costs roughly $O(dnm)$, small relative to the GP fit in these experiments.
+
+\vspace{0.2cm}
+
+All results below use 1,000 training observations, 100 inducing points, and 200 test observations.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.85\textwidth]{COURBES_PYTHON_C4_INITIALISATION_ET_OPTIMISATION/EFFET_OPTIMISATION_SARCOS.png}
+    \caption{Approximate GP prediction accuracy on Sarcos}
+    \label{fig:INIT_OPTI_SARCOS_1000}
+\end{figure}
+
+\newpage
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.85\textwidth]{COURBES_PYTHON_C4_INITIALISATION_ET_OPTIMISATION/EFFET_OPTIMISATION_DIAMONDS.png}
+    \caption{Approximate GP predictions on Diamonds}
+    \label{fig:INIT_OPTI_DIAMONDS_1000}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_INITIALISATION_ET_OPTIMISATION/EFFET_OPTIMISATION_BOREHOLE.png}
+    \caption{Approximate GP prediction accuracy on Borehole}
+    \label{fig:INIT_OPTI_BOREHOLE_1000}
+\end{figure}
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{|m{4.5cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{RMSE results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        Exact & \cellcolor{green!30} $3.4608$ &  \cellcolor{green!30} $516,6804$ & \cellcolor{green!30} $0.5512$ \\ \hline
+        Random IPs, optimized & $3.878$ & $536.515$ & $0.6091$ \\ \hline
+        $k$-means IPs, optimized & $3.8756$ & $536.5107$ & $0.6078$ \\ \hline
+        Random IPs, fixed & \cellcolor{red!30} $3.9779$ & \cellcolor{red!30} $573.1824$ & \cellcolor{red!30} $1.548$ \\ \hline
+        $k$-means IPs, fixed & $3.9674$ & $568.4906$ & $1.2918$ \\ \hline
+    \end{tabular}
+    \caption{Summary of RMSE values}
+    \label{tab:recap-resultats-opti-induc-RMSE}
+\end{table}
+
+\begin{table}[!ht]
+    \centering
+    \begin{tabular}{|m{4.5cm}|m{3cm}|m{3cm}|m{3cm}|}
+        \hline
+        \textbf{Runtime results} & \textbf{Sarcos} & \textbf{Diamonds} & \textbf{Borehole} \\ \hline
+        Exact & 2.51 s & 1.61 s & 3.59 s \\ \hline
+        Random IPs, optimized & \cellcolor{red!30} 21.87 s & \cellcolor{red!30} 40.53 s & \cellcolor{red!30} 8.34 s \\ \hline
+        $k$-means IPs, optimized & 20.66 s & 27.62 s & 6.23 s \\ \hline
+        Random IPs, fixed & 0.44 s & 0.45 s & 0.64 s \\ \hline
+        $k$-means IPs, fixed & \cellcolor{green!30} 0.41 s & \cellcolor{green!30} 0.37 s & \cellcolor{green!30} 0.41 s \\ \hline
+    \end{tabular}
+    \caption{Summary of computation times in seconds}
+    \label{tab:recap-resultats-temps}
+\end{table}
+
+\newpage
+
+\noindent Initialization clearly affects whether optimization converges to a good solution.
+
+\vspace{0.2cm}
+
+\noindent With optimized locations, $k$-means initialization only slightly improves RMSE over random training inputs. With fixed locations, the improvement is larger for all three datasets.
+
+\vspace{0.2cm}
+
+\noindent In both optimized and fixed-location cases, $k$-means also gives shorter runtimes.
+
+\vspace{0.2cm}
+
+\noindent The fastest results use $k$-means locations without further optimization.
+
+\vspace{0.2cm}
+
+\noindent In these tests, $k$-means is the strongest initialization method. Optimizing locations further improves accuracy but is much slower, already taking tens of seconds for 1,000 training points. This trade-off matters more at larger scale.
+
+\begin{center}
+    \textbf{$k$-means initialization is more effective}
+\end{center}
+
+\newpage
+
+\subsection{Choosing the Number of Inducing Points}
+\label{sec:NOMBRE_POINTS_INDUITS}
+
+We have compared optimizers and initialization strategies. We now consider the number of inducing points.
+
+\vspace{0.2cm}
+
+\noindent The library defaults differ:
+\begin{itemize}
+    \item \code{GPy} uses ten randomly selected inducing points by default;
+    \item \code{GPflow} requires inducing points to be specified explicitly.
+\end{itemize}
+
+\vspace{0.2cm}
+
+\noindent We plot RMSE against the inducing-point count using Borehole, $k$-means initialization, and L-BFGS-B where locations are optimized. One experiment uses 1,000 training and 200 test observations; the other uses 10,000 training and 2,000 test observations. All plots use \code{GPflow}.
+
+\vspace{0.2cm}
+
+\noindent \underline{With 1,000 training observations:}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_NOMBRE_POINTS_INDUITS/RMSE_TEMPS_OPT_1000.png}
+    \caption{RMSE and runtime with optimized inducing points}
+    \label{fig:RMSE_TEMPS_OPT_1000}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_NOMBRE_POINTS_INDUITS/RMSE_TEMPS_NO_OPT_1000.png}
+    \caption{RMSE and runtime with fixed inducing points}
+    \label{fig:RMSE_TEMPS_NO_OPT_1000}
+\end{figure}
+
+\newpage
+
+\noindent RMSE approaches the exact GP benchmark quickly. The curves nearly coincide above about 12\% inducing points with location optimization and 16\% with fixed locations in this experiment.
+
+\vspace{0.2cm}
+
+\noindent With optimized locations, runtime exceeds that of the exact GP above about 10\% inducing points. With fixed locations, runtime remains much lower.
+
+\vspace{0.2cm}
+
+\noindent At 20\% inducing points, accuracy is comparable to the exact GP at roughly one sixth of its runtime here. We next increase the training size tenfold.
+
+\vspace{0.2cm}
+
+\noindent \underline{With 10,000 training observations:}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_NOMBRE_POINTS_INDUITS/RMSE_TEMPS_OPT_10000.png}
+    \caption{RMSE and runtime with optimized inducing points}
+    \label{fig:RMSE_TEMPS_OPT_10000}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_NOMBRE_POINTS_INDUITS/RMSE_TEMPS_NO_OPT_10000.png}
+    \caption{RMSE and runtime with fixed inducing points}
+    \label{fig:RMSE_TEMPS_NO_OPT_10000}
+\end{figure}
+
+\noindent On 10,000 observations, approximately 7\% inducing points suffice to approach the exact GP's RMSE, with or without optimizing their locations in this particular experiment.
+
+\vspace{0.2cm}
+
+\noindent Optimized-location runtime overtakes exact GP runtime at around 30\% inducing points. With fixed locations it remains substantially lower.
+
+\vspace{0.2cm}
+
+\noindent At 7\% inducing points, comparable accuracy takes around 70 seconds, approximately 16 times faster than the exact GP in this example.
+
+\vspace{0.2cm}
+
+\noindent \underline{Conclusion :}
+
+\vspace{0.2cm}
+
+\noindent These results demonstrate an accuracy--runtime compromise using $k$-means initialization without optimizing inducing locations.
+
+\vspace{0.2cm}
+
+\noindent The theoretical sparse GP cost depends quadratically on the inducing-point count. More repeated measurements over a wider range would be needed to confirm this scaling precisely from the plotted runtimes.
+
+\vspace{0.2cm}
+
+\noindent The relevant trend is clear: inducing-point methods can retain accuracy while lowering runtime. The required inducing fraction may fall as training size grows. Writing the inducing count as $l$, the approximate training cost is $O(nl^2)$, compared with $O(n^3)$ for the exact method.
+
+\vspace{0.2cm}
+
+\noindent These results do not establish a universally optimal inducing fraction. It depends strongly on the dataset and must be tuned empirically.
+
+\newpage
+
+\subsection{Inducing Counts Proportional to \texorpdfstring{$n^x$}{n to the power x} for \texorpdfstring{$x\in[0,1]$}{x in [0,1]}}
+\label{sec:TAUX_INDUC_SCALABLE}
+
+\noindent Although there is no universal optimal fraction, we can compare alternative scaling rules on Borehole for both runtime and accuracy.
+
+\vspace{0.2cm}
+
+\noindent We choose inducing counts that grow at different rates:
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_TAUX_INDUC_SCALABLE/EQUATION_TAUX_INDUC.png}
+    \caption{Inducing-point count rules}
+    \label{fig:EQUATION_TAUX_INDUC}
+\end{figure}
+
+\noindent These rules imply the following theoretical complexities:
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.90\textwidth]{COURBES_PYTHON_C4_TAUX_INDUC_SCALABLE/COMPLEXITE_TAUX_INDUC.png}
+    \caption{Computational complexity for the inducing-point rules}
+    \label{fig:COMPLEXITE_TAUX_INDUC}
+\end{figure}
+
+\noindent Slower growth in the inducing count is essential to limit computational cost.
+
+\vspace{0.2cm}
+
+\noindent We use VFE in \code{GPflow} to compare these rules empirically.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.80\textwidth]{COURBES_PYTHON_C4_TAUX_INDUC_SCALABLE/RMSE_TEMPS_NO_ANNOT.png}
+    \caption{Computation time versus RMSE}
+    \label{fig:RMSE_TEMPS_NO_ANNOT}
+\end{figure}
+
+\newpage
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.80\textwidth]{COURBES_PYTHON_C4_TAUX_INDUC_SCALABLE/TEMPS_TAILLES_NO_ANNOT.png}
+    \caption{Computation time against training dataset size}
+    \label{fig:TEMPS_TAILLES_NO_ANNOT}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.80\textwidth]{COURBES_PYTHON_C4_TAUX_INDUC_SCALABLE/RMSE_TAILLES_NO_ANNOT.png}
+    \caption{RMSE versus training dataset size}
+    \label{fig:RMSE_TAILLES_NO_ANNOT}
+\end{figure}
+
+\noindent The plots show the accuracy--runtime trade-off. In Figure \ref{fig:RMSE_TEMPS_NO_ANNOT}, the preferred curves lie toward the lower-left corner: low RMSE and short runtime.
+
+\vspace{0.2cm}
+
+\noindent For up to about 7,000 training observations, $0.1n$ inducing points offer a reasonable trade-off in these plots. Runtime then rises rapidly, as Figure \ref{fig:TEMPS_TAILLES_NO_ANNOT} shows. A count proportional to $n$ ultimately restores cubic $O(n^3)$ complexity.
+
+\vspace{0.2cm}
+
+\noindent Rules $n^{0.9}$, $2n^{0.8}$, and $3n^{0.7}$ perform poorly here: too many inducing points raise runtime and may make optimization more difficult without meaningfully reducing RMSE.
+
+\vspace{0.2cm}
+
+\noindent RMSE differences across the rules are often small. In Figure \ref{fig:RMSE_TAILLES_NO_ANNOT}, several curves nearly overlap over much of the range, though error generally declines as training size and inducing count rise.
+
+\vspace{0.2cm}
+
+\noindent For larger training sets in this experiment, $5n^{0.5}$ appears to give a favorable balance: good accuracy with much less computation.
+
+\vspace{0.2cm}
+
+\noindent The larger the training set, the smaller the inducing fraction that may suffice: one in ten for smaller datasets, and counts proportional to $\sqrt n$ for larger ones here. Still slower growth might work at even larger scales, but this remains conjectural.
+
+\vspace{0.2cm}
+
+\noindent This section does not claim a universal optimum. It illustrates a possible decrease in the required inducing fraction with training size; other datasets are needed to test that pattern.
+
+\newpage
+
+\subsection{How Far Does Scalability Extend?}
+\label{sec:LIMITE_SCALABILITE}
+
+After tuning the sparse GP settings, we examine the largest feasible training size.
+
+\vspace{0.2cm}
+
+\noindent Recall the results above:
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{COURBES_PYTHON_C4_LIMITE_SCALABILITE/COMP_RMSE_TEMPS.png}
+    \caption{RMSE against training dataset size}
+    \label{fig:COMP_RMSE_TEMPS}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{COURBES_PYTHON_C4_LIMITE_SCALABILITE/REGRESSION_TEMPS_TAILLE.png}
+    \caption{Computation time versus RMSE}
+    \label{fig:REGRESSION_TEMPS_TAILLE}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.95\textwidth]{COURBES_PYTHON_C4_LIMITE_SCALABILITE/RMSE_TAILLE.png}
+    \caption{Computation time against training dataset size}
+    \label{fig:RMSE_TAILLE}
+\end{figure}
+
+\noindent Figure \ref{fig:COMP_RMSE_TEMPS} shows that the approximate GP achieves lower RMSE than the exact GP for the same computation time in this experiment.
+
+\vspace{0.2cm}
+
+\noindent Figure \ref{fig:REGRESSION_TEMPS_TAILLE} likewise shows that it handles many more training points at a fixed runtime. Log-log regressions suggest polynomial scaling for both methods, with high $R^2$ values in the fitted ranges.
+
+\vspace{0.2cm}
+
+\noindent The exact GP slope is near 3, as predicted. For the GP with $\sqrt n$ inducing points, the observed slope is about 1.7, below the nominal $O(n^2)$ scaling; this discrepancy is not fully explained.
+
+\vspace{0.2cm}
+
+\noindent Accuracy improves as training size grows, although the RMSE curve does not follow a simple trend. Other metrics, including the width and calibration of uncertainty bands, would also be useful.
+
+\vspace{0.2cm}
+
+\noindent One question remains: \textbf{How far can we scale?}
+
+\vspace{0.2cm}
+
+\noindent There is no absolute answer. A tiny inducing count such as $n^{0.001}$ might extend runtime scalability, but its predictions and uncertainty could be poor.
+
+\vspace{0.2cm}
+
+\noindent Assume $\sqrt n$ inducing points and extrapolate the measured $O(n^{1.7})$ scaling for Borehole.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{COURBES_PYTHON_C4_LIMITE_SCALABILITE/PROJECTION_TEMPS.png}
+    \caption{Projected runtime against training dataset size}
+    \label{fig:PROJECTION_TEMPS}
+\end{figure}
+
+\noindent The projection suggests about 24 hours for one million Borehole observations with the approximation. An exact GP would reach 24 hours at roughly 30,000 observations; the approximate method handles that size in under ten minutes in the measured regime.
+
+\vspace{0.2cm}
+
+\noindent Memory must also be considered. A double-precision float uses eight bytes. An exact GP covariance for 30,000 observations contains 900 million entries, or 7.2 GB before overhead. On the 8 GB laptop used here, this leaves insufficient memory for the program and operating system.
+
+\vspace{0.2cm}
+
+\noindent The original estimate assumes 25,000 inducing points for one million training observations, implying roughly 200 GB for the cross-covariance. For 100,000 observations it estimates 6.2 GB, already near the laptop's capacity. These counts are recorded as in the original report; the inducing-count rule behind them differs from the $\sqrt n$ extrapolation above.
+
+\vspace{0.2cm}
+
+\noindent Attempts to run larger cases failed with Python \code{MemoryError} or operating-system process termination. Consequently, the million-point runtime is an extrapolation, not an observed benchmark.

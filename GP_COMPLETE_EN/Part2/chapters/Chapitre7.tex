@@ -1,0 +1,21 @@
+\chapter{Pricing, market making and arbitrage checks}
+\section{From surface to call and put quotes}
+For a requested expiry and strike, compute $k=\log(K/F_T)$, evaluate an admissible interpolated $w(k,T)$, set $\sigma_{\mathrm{imp}}=\sqrt{w/T}$ and use \eqref{eq:bs} to value both options. The same surface and forward enforce put--call parity for model mids. A small uncertainty $\delta w$ maps locally into option-value uncertainty through
+\begin{equation}\label{eq:uncertainty}
+\delta C\approx\frac{\partial C}{\partial w}\delta w
+=\frac{\operatorname{Vega}}{2T\sigma_{\mathrm{imp}}}\delta w,
+\qquad \delta P\approx\frac{\operatorname{Vega}}{2T\sigma_{\mathrm{imp}}}\delta w.
+\end{equation}
+Deep wings, short maturities, and stale forwards make inversion and uncertainty mapping delicate. A market maker must set bid and ask around a reference value while accounting for traded spreads, inventory, hedge costs, execution risk, adverse selection, capital, and uncertainty. These costs are separate from the existence of a smooth model mid; a GP posterior standard deviation alone does not set executable quotes. The second notebook illustrates a synthetic one-point call/put mid and checks parity. The third notebook evaluates historical option-price mids; neither constitutes a live quoting engine.
+
+\section{When does a GP help the desk?}
+On this snapshot the GP's clearest benefit is cross-strike interpolation: the 40-location correction reduces held-out IV RMSE from 47.35 to 18.79 vol bp, almost matching the exact GP's 18.75. It can make reference marks at unquoted strikes more responsive to local skew and can prioritize inconsistent incoming quotes for review. Inducing locations reduce repeated fit and query costs relative to the exact solve while preserving most of that improvement here. If a tight parametric fit already falls within spread, or the GP adjustment is smaller than uncertainty from the forward, bid--ask and hedging, its added complexity may have little value.
+
+The present fit is \emph{not ready to set executable market-maker bids and asks}: only 31.9\% of held-out GP prices lie inside the historical bid--ask, kernel choices and posterior uncertainty have not been calibrated across dates, and the single-snapshot timing omits live data, cleaning, inventory, hedging and transaction costs. A responsible deployment would first validate price errors relative to executable spreads and sizes on chronological snapshots, preserve shape constraints continuously or enforce a price-space fallback, and test incremental update latency under the actual quote load. The risk of an unquoted far-wing model mark is larger when depth is low; one should taper the GP correction toward a controlled baseline outside the supported region.
+
+\section{What an arbitrage signal actually means}
+Useful consistency monitors include parity between calls, puts, forwards and discount factors; vertical-spread monotonicity; butterfly convexity; and maturity consistency under the proper carry transformation. Midprice violations are \emph{diagnostics}, not necessarily executable profits. A tradable package must buy every long leg at its ask, sell every short leg at its bid, include financing and transaction fees, match contract specifications and exercise conventions, and have the required size and margin. A crossed model mid or a tiny estimated negative density can vanish after spread and slippage. The interpolation is valuable even without such a trade: it supplies coherent prices at unquoted strikes, comparison of incoming quotes, and hedge sensitivities for inventory management.
+
+\section{Scope of the present project}
+The synthetic examples and one historical Cboe sample provide reproducible diagnostics and a local computational benchmark, without estimates of realized profits, production speed or executable arbitrage. Further work requires multi-day synchronized chains and independent forward/discount curves, chronological tests, price-space arbitrage checks, quote-size and liquidity data, and realistic costs. A global no-arbitrage claim also requires a proof covering the full domain, boundaries and extrapolation.
+

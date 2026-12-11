@@ -1,0 +1,23 @@
+Sarcos - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 2.5096142292022705
+temps de calcul VFE points induits aléatoire du dataset de train OPT :  21.870001077651978
+temps de calcul VFE points induits k moyennes OPT: 20.661169052124023
+temps de calcul VFE points induits aléatoire du dataset de train NO OPT :  0.4428579807281494
+temps de calcul VFE points induits k moyennes NO OPT: 0.4101719856262207
+----------------------------------------
+
+Diamonds - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 1.6056243306712101
+temps de calcul VFE points induits aléatoire du dataset de train OPT :  40.52564346790314
+temps de calcul VFE points induits k moyennes OPT: 27.61900758743286
+temps de calcul VFE points induits aléatoire du dataset de train NO OPT : 0.44774795824022434
+temps de calcul VFE points induits k moyennes NO OPT: 0.3709686008500464 
+----------------------------------------
+
+Borehole - 1200 train - 200 test - 100 induits 
+temps de calcul Exact : 3.5934354136971867
+temps de calcul VFE points induits aléatoire du dataset de train OPT :  8.33850508928299 
+temps de calcul VFE points induits k moyennes OPT: 6.234296655654907
+temps de calcul VFE points induits aléatoire du dataset de train NO OPT :  0.639735721527262
+temps de calcul VFE points induits k moyennes NO OPT: 0.408538023630778
+----------------------------------------

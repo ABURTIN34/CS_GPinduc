@@ -1,0 +1,41 @@
+\chapter{From market quotes to option prices}
+\section{From GP regression to option surfaces}
+The preceding project, \emph{Gaussian Processes and the Scalability of Inducing-Point Methods} (March 2025), studied exact GP regression and the accuracy--cost trade-off of inducing-point methods, including FITC and VFE. Here the inputs are log-forward moneyness and time to expiry, $x=(k,T)$; the regression target is the option-implied \emph{total variance} $w=T\sigma_{\mathrm{imp}}^2$. Unlike ordinary regression, predicted values must be convertible to nonnegative call and put prices that respect strike and maturity restrictions.
+
+The application proceeds from observed bid and ask to cleaned option mids, forward and discount estimates, Black--Scholes inversion, a surface fit, and then repricing at unquoted strikes. We first establish what the prices and surface must satisfy. We then fit a parametric surface, a GP with no SSVI component, and GP corrections to that parametric surface. Finally we measure held-out pricing errors, computation times and price-space arbitrage diagnostics. The 40-point approximation implemented here is a projected-process/Nystr\"om construction. It tests the practical idea of sparse inducing locations from the earlier work; it is \emph{not} FITC or VFE, whose objectives and uncertainty approximations differ.
+
+\section{Earlier Gaussian-process work in option pricing}
+The use of GPs for option surfaces predates this application. Tegn\'er and Roberts place a GP prior on the \emph{local volatility} function and infer it from S\&P 500 option prices, obtaining a distribution over calibrated functions rather than a single fitted curve \cite{tegner2019}. This is a related but distinct inverse problem: local volatility governs the pricing dynamics, whereas our target is the \emph{implied} variance extracted from traded prices.
+
+Qin and Almeida regress the logarithm of implied volatility against forward moneyness and expiry on SPX option data. Their comparison of covariance kernels and predictive uncertainty motivates a direct GP benchmark alongside parametric fits \cite{qin2020}. Positivity follows from their logarithmic transformation, but a generic implied-volatility GP does not thereby satisfy strike convexity or calendar ordering.
+
+An alternative is to constrain the \emph{price} surface itself. Cousin and Gueye formulate finite-dimensional constrained kriging with price-shape restrictions and illustrate it on Euro Stoxx 50 options \cite{cousin2021}. Chataigner, Cousin, Cr\'epey, Dixon and Gueye develop a constrained price GP and compare it with SSVI and a neural-network approach on SPX data \cite{chataigner2021}. Those constructions address static arbitrage more directly than a GP correction of total variance. They also establish that the comparison with SSVI is already part of the literature.
+
+Our contribution is a limited, reproducible application of the earlier \emph{inducing-point} study: on the same option sample and with explicit fit and query times, we compare SSVI, a GP without SSVI, and sparse versus exact residual GPs. We measure price errors and bid--ask diagnostics separately from static-arbitrage tests. The literature cited in this historical overview was available by March 2025.
+
+\section{Setting and conventions}
+We study European calls and puts on a nonnegative underlying, observed at time zero with spot $S_0>0$, strike $K>0$ and time to expiry $T>0$. To isolate surface geometry, assume deterministic continuous rates $r$ and proportional dividend yield $q$, both constant in the examples. Define
+\begin{align}\label{eq:forward}
+D_T&=e^{-rT}>0,\qquad F_T=S_0e^{(r-q)T},\\
+C(T,K)&=D_T\E^\Q[(S_T-K)^+],\qquad
+P(T,K)=D_T\E^\Q[(K-S_T)^+].\nonumber
+\end{align}
+The general deterministic-curve version replaces $D_T$ and $F_T$ by consistent discount and tradable forward curves. Dividends that are discrete and uncertain, American exercise, and stochastic rates require additional care; the formulas here are for European claims with the stated carry assumptions. Quote cleaning must establish the underlying, expiry convention, forward, discount factor, call/put style, units, and synchronized bid/ask observations before fitting a surface.
+
+\section{Geometric Brownian motion and Black--Scholes}
+Under the risk-neutral measure, geometric Brownian motion (GBM) specifies
+\begin{equation}\label{eq:gbm}
+\frac{\dd S_t}{S_t}=(r-q)\dd t+\sigma\dd W_t^\Q,
+\qquad S_T=S_0\exp\{(r-q-\tfrac12\sigma^2)T+\sigma\sqrt{T}Z\},\quad Z\sim\N(0,1).
+\end{equation}
+Consequently $\E^\Q S_T=F_T$. Pricing by discounted expectation, or equivalently dynamic replication under the model, gives the Black--Scholes--Merton European formulas \cite{black1973,merton1973}:
+\begin{align}\label{eq:bs}
+C_{\bs}(\sigma)&=D_T\{F_T\Phi(d_1)-K\Phi(d_2)\},\\
+P_{\bs}(\sigma)&=D_T\{K\Phi(-d_2)-F_T\Phi(-d_1)\},\nonumber\\[-.4em]
+d_1&=\frac{\log(F_T/K)+\tfrac12\sigma^2T}{\sigma\sqrt T},\qquad d_2=d_1-\sigma\sqrt T.\nonumber
+\end{align}
+Here $\Phi$ and $\varphi$ are the standard normal cumulative distribution and density. The option payoff identity $(S_T-K)^+-(K-S_T)^+=S_T-K$ yields \emph{put--call parity}:
+\begin{equation}\label{eq:parity} C(T,K)-P(T,K)=D_T(F_T-K)=S_0e^{-qT}-Ke^{-rT}.
+\end{equation}
+This is a model-independent replication relation under our assumptions; it will make call and put implied volatilities identical when their prices satisfy parity at the same $K,T$ and use the same forward and discount factor.
+

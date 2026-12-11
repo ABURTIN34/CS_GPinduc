@@ -1,0 +1,111 @@
+\documentclass[a4paper]{report}
+
+%====================== PACKAGES ======================
+
+% Set page size and margins
+% Replace `letterpaper' with `a4paper' for UK/EU standard size
+
+% Useful packages
+\usepackage{bm}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{dsfont}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+%pour gérer les positionnement d'images
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage[colorinlistoftodos]{todonotes}
+\usepackage{url}
+\usepackage{fancyhdr}
+%pour les informations sur un document compilé en PDF et les liens externes / internes
+\usepackage{hyperref}
+%pour la mise en page des tableaux
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[table]{xcolor} % Pour les couleurs dans les tableaux
+\usepackage{caption} % Pour gérer les légendes
+
+%pour utiliser \floatbarrier
+%\usepackage{placeins}
+%\usepackage{floatrow}
+%espacement entre les lignes
+\usepackage{setspace}
+%modifier la mise en page de l'abstract
+\usepackage{abstract}
+%police et mise en page (marges) du document
+\usepackage[T1]{fontenc}
+\usepackage[top=1cm, bottom=2cm, left=2.5cm, right=2.5cm]{geometry}
+%Pour les galerie d'images
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{subfig}
+
+%====================== INFORMATION ET REGLES ======================
+
+%rajouter les numérotation pour les \paragraphe et \subparagraphe
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+
+%======================== DEBUT DU DOCUMENT ========================
+
+\begin{document}
+
+%régler l'espacement entre les lignes
+\newcommand{\HRule}{\rule{\linewidth}{0.6mm}}
+\newcommand{\code}[1]{\colorbox{gray!20}{\texttt{#1}}}
+
+
+%page de garde
+\input{title.tex}
+
+%page blanche
+%\newpage
+%~
+%ne pas numéroter cette page
+\thispagestyle{empty}
+
+
+\tableofcontents
+\thispagestyle{empty}
+\setcounter{page}{0}
+%ne pas numéroter le sommaire
+
+%\newpage
+
+%espacement entre les lignes d'un tableau
+\renewcommand{\arraystretch}{1.5}
+
+%====================== INCLUSION DES PARTIES ======================
+
+~
+\thispagestyle{empty}
+%recommencer la numérotation des pages à "1"
+\setcounter{page}{0}
+\newpage
+
+\input{Chapitre1.tex} %intro
+\input{Chapitre2.tex}
+\input{Chapitre3.tex}
+\input{Chapitre4.tex}
+\input{Chapitre5.tex} %conclusion
+
+\newpage
+
+
+%récupérer les citation avec "/footnotemark"
+
+
+\bibliographystyle{unsrt}
+\addcontentsline{toc}{chapter}{References}
+
+%inclusion de la biblio
+\bibliography{reference.bib}
+%voir wiki pour plus d'information sur la syntaxe des entrées d'une bibliographie
+
+\end{document}

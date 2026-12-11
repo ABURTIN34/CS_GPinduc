@@ -1,0 +1,88 @@
+\chapter{Conclusion}
+\label{ch:Conclusion} 
+
+\section{Findings}
+
+Rapidly growing data volumes make scalable regression essential. This project addressed that challenge by studying scalable Gaussian processes, especially inducing-point methods.
+
+\vspace{0.2cm}
+
+\noindent The first part developed the theory of exact and inducing-point GPs. The second examined their implementations in \code{GPy} and \code{GPflow}.
+
+\vspace{0.2cm}
+
+\noindent The Python experiments identified important settings for accuracy and runtime across datasets: the number of inducing points, their locations, and whether to optimize them.
+
+\vspace{0.2cm}
+
+\noindent The aim was to study how these settings affect performance, not to prescribe a universal method. GP performance depends strongly on the dataset.
+
+\vspace{0.2cm}
+
+\noindent The experiments showed that sparse GPs could handle datasets roughly 10 to 100 times larger under the tested conditions while retaining or improving prediction accuracy.
+
+\vspace{0.2cm}
+
+\noindent This work illustrates the value of scalable GP methods for large datasets and compares implementations in two widely used libraries to guide method selection.
+
+\section{Further Work}
+
+This study cannot cover every theoretical and programming aspect of scalable Gaussian processes.
+
+\vspace{0.2cm}
+
+\noindent Other Python tools include \code{GPyTorch}, \code{scikit-learn}, \code{skorch}, and \code{pyGPs}. \code{GPyTorch} can exploit GPUs, but was more difficult to deploy reliably on the Mac used for this project and was not included.
+
+\vspace{0.2cm}
+
+\noindent Repeating the experiments on dedicated, more powerful machines would allow larger-scale benchmarks, since the practical limits depend on hardware.
+
+\vspace{0.2cm}
+
+\noindent More repetitions would also yield more reliable average runtimes. On my personal computer, some calculations already exceeded an hour and I could not run the most demanding cases above $100{,}000$ observations.
+
+\vspace{0.2cm}
+
+\noindent More diverse datasets would be valuable. Our datasets contained about $20{,}000$ to $100{,}000$ observations in 8 to 25 dimensions. Higher-dimensional tests would clarify the effect of input dimension on runtime.
+
+\vspace{0.2cm}
+
+\noindent The original research question was broader: empirically assess scalable GP methods. Here we studied only a small subset of available approximations. Other approaches include low-rank approximations and the Nystr\"om method \cite{Rasmussen2006}.
+
+\section{Personal Reflections}
+
+The project began in February of the preceding year as part of a six-person group working on a related topic.
+
+\vspace{0.2cm}
+
+\noindent The first semester and beginning of the second were difficult for the group. Meetings did not resolve the obstacles, and differences in motivation and commitment hindered coherent progress.
+
+\vspace{0.2cm}
+
+\noindent In November the project was split into smaller individual topics. This report presents the research and results from the subsequent two and a half months of individual work.
+
+\vspace{0.2cm}
+
+\noindent The project introduced me, at least from a distance, to mathematical and computer-science research. Reading papers and theses on GPs and inducing points was challenging. In particular, I found few sources that developed methods such as VFE and FITC in a detailed, gradual way.
+
+\vspace{0.2cm}
+
+\noindent Many sources assumed background results unfamiliar to me, without detailed proofs or clear references. Inconsistent notation across papers compounded the difficulty: different symbols sometimes denoted the same concept, or the same symbol denoted different concepts. Missing definitions made some derivations particularly hard to follow.
+
+\vspace{0.2cm}
+
+\noindent Writing the accompanying Python programs also strengthened my programming skills, especially in reading library documentation and understanding algorithmic complexity.
+
+\vspace{0.2cm}
+
+\noindent When I began this Data Science project, I did not know exactly what it would involve. I now leave with knowledge and methods I would probably not have acquired otherwise.
+
+
+\vspace{0.2cm}
+
+\noindent The group phase was marked by a serious lack of cohesion, which we were unable to overcome together. During the final three months of individual work, however, I developed a genuine interest in the topic. I hope the report and accompanying material reflect that commitment.
+
+\vspace{1cm}
+
+\noindent Finally, I thank Julien Bect for his time, involvement, and guidance in our progress meetings throughout the project.
+

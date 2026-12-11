@@ -1,0 +1,157 @@
+\chapter{The implied-volatility surface and static arbitrage}
+\section{Coordinates and total variance}
+For every admissible quote, define forward log-moneyness $k=\log(K/F_T)$, and \emph{total implied variance}
+\begin{equation}\label{eq:totalvariance}
+w(k,T)=T\,\sigma_{\mathrm{imp}}^2(K,T),\qquad K=F_Te^k.
+\end{equation}
+This is the variance accumulated over the option horizon under a constant-volatility Black--Scholes proxy. It is \emph{not} the realized variance of the actual underlying or a direct claim that the market follows GBM. The associated total standard deviation is $\sqrt w$. Normalized call prices become
+\begin{equation}\label{eq:normalized}
+c(k,T)=\frac{C(T,F_Te^k)}{D_TF_T}
+=\Phi(d_+)-e^k\Phi(d_-),\quad
+d_\pm=-\frac{k}{\sqrt w}\pm\frac{\sqrt w}{2}.
+\end{equation}
+At fixed $k$, $\partial c/\partial w=\varphi(d_+)/(2\sqrt w)>0$. Total variance simplifies maturity comparison; it also gives sensible dimensions to wing asymptotics and surface interpolation. The domain of empirical interpolation is typically a bounded rectangle $k\in[k_{\min},k_{\max}]$, $T\in[T_{\min},T_{\max}]$, while no-arbitrage statements about \emph{all} strikes concern the unbounded domain.
+
+\section{Strike restrictions: vertical and butterfly spreads}
+Fix $T$ and write $Y=S_T\geq0$ with $\E^\Q Y=F_T<\infty$. For $K_1<K_2$ the payoff inequality
+\begin{equation}\label{eq:verticalpayoff}
+0\leq (Y-K_1)^+-(Y-K_2)^+\leq K_2-K_1
+\end{equation}
+holds \emph{state by state}. Taking discounted expectations proves $0\leq C(T,K_1)-C(T,K_2)\leq D_T(K_2-K_1)$, including the bound on a finite-width vertical spread. Moreover $K\mapsto(Y-K)^+$ is the maximum of the two affine functions $Y-K$ and $0$, hence is convex. For $h>0$, its centered convexity inequality, integrated under $\Q$, is
+\begin{equation}\label{eq:butterflypayoff}
+C(T,K-h)-2C(T,K)+C(T,K+h)\geq0\qquad(K>h).
+\end{equation}
+This is the value of a symmetric butterfly with equal strike spacing. Thus nonnegative, decreasing and convex call prices follow directly from the payoff, without assuming a smooth terminal density.
+
+For completeness, difference quotients of the payoff give $\partial_K^+(Y-K)^+=-\mathbf1_{\{Y>K\}}$ and $\partial_K^-(Y-K)^+=-\mathbf1_{\{Y\geq K\}}$. Their magnitudes are bounded by one, so dominated convergence permits differentiation inside the expectation. Consequently
+\begin{equation}\label{eq:strike}
+C'_+(T,K)=-D_T\Q(Y>K),\qquad
+C'_-(T,K)=-D_T\Q(Y\geq K),\qquad -D_T\leq C'_{\pm}\leq0.
+\end{equation}
+At a strike with no atom, the two derivatives agree. If $Y$ has density $f_Y^\Q$, differentiating $\Q(Y>K)$ once more gives $C_{KK}=D_Tf_Y^\Q(K)\geq0$: an infinitesimal butterfly measures the discounted probability density. In general the distributional second derivative is the \emph{positive measure} $D_T\Q(Y\in\dd K)$; an atom creates a jump in $C_K$. This derivation is the Breeden--Litzenberger identity \cite{breeden1978}.
+
+To express the density test through a fitted smile, set $K=F_Te^k$ and $C=D_TF_Tc(k,T)$. At fixed $T$, $\partial_K=K^{-1}\partial_k$; applying this operator twice yields
+\begin{equation}\label{eq:chainstrike}
+C_{KK}=\frac{D_TF_T}{K^2}(c_{kk}-c_k).
+\end{equation}
+For a positive $C^2$ smile $w(k,T)$, substitute \eqref{eq:normalized}, differentiate with the \emph{total} $k$ derivative (including $w_k,w_{kk}$), and use $e^k\varphi(d_-)=\varphi(d_+)$. The chain-rule calculation below gives $c_{kk}-c_k=e^k\varphi(d_-)g/\sqrt w$, where \cite{gatheral2014}
+\begin{equation}\label{eq:g}
+g(k,T)=\left(1-\frac{kw_k}{2w}\right)^2
+-\frac{w_k^2}{4}\left(\frac1w+\frac14\right)
++\frac{w_{kk}}{2},\qquad
+\partial_{KK}^2 C=\frac{D_T\varphi(d_-)}{K\sqrt w}\,g(k,T).
+\end{equation}
+\noindent\textbf{Full derivation of the butterfly factor.}\par
+Here $T$ is fixed, $v>0$ is temporarily independent of $k$, and
+\begin{equation}
+b(k,v)=\Phi\!\left(-\frac{k}{\sqrt v}+\frac{\sqrt v}{2}\right)
+-e^k\Phi\!\left(-\frac{k}{\sqrt v}-\frac{\sqrt v}{2}\right),
+\qquad c(k,T)=b(k,w(k,T)).
+\end{equation}
+Write $d_{\pm}=-k/\sqrt v\pm\sqrt v/2$. Since $d_+^2-d_-^2=-2k$, the normal densities obey $\varphi(d_+)=e^k\varphi(d_-)$. Direct differentiation with $v$ held fixed when taking $b_k$ gives
+\begin{align}
+b_k&=-e^k\Phi(d_-),&
+b_v&=\frac{e^k\varphi(d_-)}{2\sqrt v},
+\\
+b_{kk}-b_k&=\frac{e^k\varphi(d_-)}{\sqrt v},&
+b_{kv}&=\frac{e^k\varphi(d_-)}{\sqrt v}
+\left(\frac14-\frac{k}{2v}\right),\\
+b_{vv}&=\frac{e^k\varphi(d_-)}{\sqrt v}
+\left(\frac{k^2}{4v^2}-\frac{1}{4v}-\frac1{16}\right).
+\end{align}
+The last identity follows by differentiating $b_v=\varphi(d_+)/(2\sqrt v)$ and using
+\begin{equation}
+\frac{\partial d_+}{\partial v}=\frac{k}{2v^{3/2}}+\frac{1}{4\sqrt v},
+\qquad
+-d_+\frac{\partial d_+}{\partial v}-\frac1{2v}
+=\frac{k^2}{2v^2}-\frac1{2v}-\frac18.
+\end{equation}
+Now use the full chain rule with $v=w(k,T)$:
+\begin{align}
+c_{kk}-c_k
+&=(b_{kk}-b_k)+(2b_{kv}-b_v)w_k+b_{vv}w_k^2+b_vw_{kk}\\
+&=\frac{e^k\varphi(d_-)}{\sqrt w}
+\left[1-\frac{kw_k}{w}+
+\left(\frac{k^2}{4w^2}-\frac1{4w}-\frac1{16}\right)w_k^2
++\frac{w_{kk}}2\right]
+=\frac{e^k\varphi(d_-)}{\sqrt w}\,g(k,T).
+\end{align}
+Combining this with \eqref{eq:chainstrike} and $K=F_Te^k$ yields \eqref{eq:g}. The identity is valid only for a positive, twice-differentiable smile; it is not a numerical approximation.
+
+For the right-tail condition, let $k\to+\infty$. Since $-d_-=k/\sqrt w+\sqrt w/2\geq\sqrt{2k}$, the normal Mills bound $\Phi(-x)\leq\varphi(x)/x$ for $x>0$ gives
+\begin{equation}
+0\leq e^k\Phi(d_-)\leq\frac{e^k\varphi(d_-)}{-d_-}
+=\frac{\varphi(d_+)}{-d_-}\leq\frac1{\sqrt{4\pi k}}\longrightarrow0.
+\end{equation}
+Thus $c(k,T)-\Phi(d_+)\to0$, proving directly that the necessary call tail $c(k,T)\to0$ is \emph{equivalent} to $d_+(k,T)\to-\infty$. Positivity of $g$ without this boundary condition can leave a nonzero value at infinitely high strike, which cannot be a call expectation on an integrable nonnegative underlying.
+
+
+Every prefactor multiplying $g$ is strictly positive. Thus $g<0$ at one strike means a negative local butterfly value, which cannot represent a probability density. Conversely $g\geq0$ for \emph{all} strikes is only a local convexity condition: the call must also tend to zero in the right wing. In this smooth Black--Scholes parametrization the latter is equivalent to $d_+(k,T)\to-\infty$ as $k\to+\infty$; together these are the butterfly-free slice criterion of Gatheral and Jacquier \cite{gatheral2014}. The right-tail calculation above explains the failure if the tail limit is omitted. Testing $g$ on a finite grid never certifies its sign between nodes. By put--call parity, $P(T,K)=C(T,K)-D_T(F_T-K)$ differs from $C$ by an affine function of $K$, so $P_{KK}=C_{KK}$ and put convexity follows.
+
+\section{Maturity restrictions: calendar spreads}
+First consider zero interest and dividends: $D_T=1$, $F_T=S_0$, and $S_t$ is a true $\Q$-martingale. For $T_2>T_1$, conditional Jensen applied to the convex function $x\mapsto(x-K)^+$ gives
+\begin{equation}\label{eq:jensen}
+\E^\Q[(S_{T_2}-K)^+\mid\mathcal F_{T_1}]
+\geq(\E^\Q[S_{T_2}\mid\mathcal F_{T_1}]-K)^+
+=(S_{T_1}-K)^+.
+\end{equation}
+Taking expectations proves $C(T_2,K)\geq C(T_1,K)$ at the same strike. The precise hypothesis is a martingale, not merely the convexity of one maturity slice.
+
+With deterministic $r(t)$ and continuous proportional dividend yield $q(t)$, define
+\begin{equation}
+F_t=S_0\exp\!\left\{\int_0^t(r(u)-q(u))\dd u\right\},\quad
+D_t=\exp\!\left\{-\int_0^t r(u)\dd u\right\},\quad X_t=\frac{S_t}{F_t}.
+\end{equation}
+Under the risk-neutral carry assumption, $X_t$ is a nonnegative true $\Q$-martingale with $\E^\Q X_t=1$. At \emph{the same forward log-moneyness} $k$, the strikes differ, $K_i=F_{T_i}e^k$. Dividing each call by its own $D_{T_i}F_{T_i}$ gives exactly
+\begin{equation}\label{eq:normalizedpayoff}
+c(k,T_i)=\frac{C(T_i,K_i)}{D_{T_i}F_{T_i}}
+=\E^\Q[(X_{T_i}-e^k)^+].
+\end{equation}
+Apply \eqref{eq:jensen} with $X$ and common strike $e^k$: $c(k,T_2)\geq c(k,T_1)$. By $e^k\varphi(d_-)=\varphi(d_+)$, differentiating \eqref{eq:normalized} at fixed $k$ gives
+\begin{equation}\label{eq:calendarvega}
+\frac{\partial c}{\partial w}(k,w)=\frac{\varphi(d_+)}{2\sqrt w}>0,
+\qquad
+\left.\frac{\partial c(k,T)}{\partial T}\right|_k
+=\frac{\varphi(d_+)}{2\sqrt w}\,\left.\frac{\partial w(k,T)}{\partial T}\right|_k.
+\end{equation}
+At every fixed $k$, the price map $w\mapsto c(k,w)$ is strictly increasing. Its order therefore yields the necessary and sufficient \emph{normalized calendar-price ordering}:
+\begin{equation}\label{eq:calendar}
+T\longmapsto w(k,T)\ \text{nondecreasing for each fixed }k,
+\quad\text{or}\quad \partial_Tw(k,T)\geq0\ \text{in the smooth case}.
+\end{equation}
+This is the calendar criterion in Gatheral and Jacquier \cite{gatheral2014}, under the stated deterministic proportional carry and true-martingale assumptions. The converse here is the algebraic equivalence of the two \emph{orders}; we do not construct an entire stochastic process from a candidate surface. If rates or dividends are stochastic, or carry/forward inputs across expiries are inconsistent, the normalization needs a separate argument. At nonzero carry, subtracting two listed call prices at the same numerical $K$ without adjusting for discounting and the differing forward strikes does not test \eqref{eq:calendar}. Similarly, put--call parity gives the normalized put $p(k,T)=c(k,T)-1+e^k$, so its ordering is the same. In particular $\theta(T)=w(0,T)$ must be nondecreasing, but that ATM condition alone says nothing about calendars away from $k=0$.
+
+\section{Boundary conditions and far wings}
+The same payoff representation proves the strike limits, without a volatility model. As $K\downarrow0$, $(Y-K)^+\to Y$ and is bounded by integrable $Y$; as $K\to\infty$, $(Y-K)^+\to0$ with the same bound. Dominated convergence therefore gives
+\begin{equation}\label{eq:calllimits}
+\lim_{K\downarrow0}C(T,K)=D_TF_T,\qquad
+\lim_{K\to\infty}C(T,K)=0.
+\end{equation}
+Equation \eqref{eq:strike} then gives $C'_+(T,0)=-D_T\Q(Y>0)$ and $C'_+(T,K)\to0$ as $K\to\infty$. If $Y>0$ almost surely, the left slope is $-D_T$; if $\Q(Y=0)>0$, its exact value is $-D_T(1-\Q(Y=0))$. Put--call parity gives the corresponding put endpoints: $P(T,0)=0$, $P(T,K)/K\to D_T$ as $K\to\infty$, and $P(T,K)/(D_TK)\to\Q(Y=0)$ as $K\downarrow0$. The last limit follows from $0\leq(K-Y)^+/K\leq1$ and dominated convergence.
+
+For short times, assume $D_T\to1$, $F_T\to S_0$ and the normalized underlying $X_T=S_T/F_T\to1$ in $L^1$ as $T\downarrow0$. The payoff is Lipschitz in its underlying, so \eqref{eq:normalizedpayoff} implies $c(k,T)\to(1-e^k)^+$ for every fixed $k$. For fixed $k$, $c(k,w)$ is continuous and strictly increasing in $w\geq0$, with $c(k,0)=(1-e^k)^+$. Hence its implied total variance must tend to zero: $w(k,T)\to0$. This does \emph{not} imply that $\sigma_{\mathrm{imp}}(k,T)=\sqrt{w/T}$ has a finite limit. Nor does a fixed-$k$ statement govern paths where $k=k(T)$ moves into an extreme wing. Smooth formulas using $1/w$ require $w>0$ at interior points; boundary values follow by limits.
+
+At fixed $T$, write $\beta_R=\limsup_{k\to+\infty}w(k,T)/k$ and $\beta_L=\limsup_{k\to-\infty}w(k,T)/|k|$. The payoff limits imply $0\leq\beta_R,\beta_L\leq2$, as we now prove.
+\noindent\textbf{Proof of the universal upper bound.}\par
+Fix $T$. Suppose for contradiction that for some $\varepsilon>0$ and arbitrarily large positive $k$ we have $w(k,T)\geq(2+\varepsilon)k$. The function $v\mapsto\sqrt v/2-k/\sqrt v$ is increasing, so along such a sequence
+\begin{equation}
+d_+(k,T)=\frac{w-2k}{2\sqrt w}
+\geq\frac{\varepsilon\sqrt k}{2\sqrt{2+\varepsilon}}\longrightarrow+\infty.
+\end{equation}
+The preceding Mills estimate says $e^k\Phi(d_-)\to0$. Hence $c(k,T)\to1$, contradicting the call tail $c\to0$. Therefore $\limsup_{k\to+\infty}w/k\leq2$.
+
+For the left wing write $k=-u$, $u\to+\infty$. If $w(-u,T)\geq(2+\varepsilon)u$ along a sequence, then $d_-=(2u-w)/(2\sqrt w)\leq-\varepsilon\sqrt u/(2\sqrt{2+\varepsilon})\to-\infty$. The normalized put $p(k,T)=P(T,F_Te^k)/(D_TF_T)$ satisfies
+\begin{equation}
+\frac{p(-u,T)}{e^{-u}}=\Phi(-d_-)-e^u\Phi(-d_+).
+\end{equation}
+Here $d_+=u/\sqrt w+\sqrt w/2\geq\sqrt{2u}$, and Mills' bound plus $e^u\varphi(d_+)=\varphi(d_-)$ gives $0\leq e^u\Phi(-d_+)\leq(4\pi u)^{-1/2}\to0$. Therefore $P/(D_TK)\to1$ along that sequence, contradicting the proven limit $P/(D_TK)\to\Q(Y=0)<1$ (the strict inequality follows from $\E Y=F_T>0$). Thus $\limsup_{k\to-\infty}w/|k|\leq2$. This establishes only Lee's universal bound, not the sharper moment formula \eqref{eq:moments}.
+
+
+Lee's moment formula \cite{lee2004} refines this universal bound. With
+\begin{align}\label{eq:moments}
+p^*&=\sup\{p\geq0:\E^\Q[Y^{1+p}]<\infty\},&
+q^*&=\sup\{q\geq0:\E^\Q[Y^{-q}]<\infty\},\\
+\psi(u)&=2-4\bigl(\sqrt{u^2+u}-u\bigr),&&u\in[0,+\infty].\nonumber
+\end{align}
+using the usual extended-value conventions, it states $\beta_R=\psi(p^*)$ and $\beta_L=\psi(q^*)$. The finite-moment correspondence is a separate, deeper theorem; the argument above proves the universal upper bound rather than reproducing the full moment-formula proof. An atom at zero makes all negative moments infinite and gives $q^*=0$, hence $\beta_L=2$ under the theorem's conditions. At the borderline slope $2$, $d_+(k,T)\to-\infty$ does not follow solely from a limsup, so the separate right-tail price condition in \eqref{eq:g} remains essential. There is no universal finite long-maturity limit for $w$ across all market models; the $T\downarrow0$ and $|k|\to\infty$ statements concern different limits.
+
